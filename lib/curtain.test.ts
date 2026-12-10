@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { closedShape, curtainPath, holePath, WIDE } from './curtain.ts';
 
 test('open curtain keeps the sketch shape', () => {
-  assert.deepEqual(closedShape(WIDE, 0), WIDE);
+  assert.deepEqual(closedShape(WIDE, 0), { ...WIDE, flat: 0 });
 });
 
 test('closed curtain is a flat line across the full width', () => {

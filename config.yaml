@@ -83,3 +83,94 @@ projects:
       note: "TODO: one-line description"   # placeholder, replace with the real line
       status: dev
       href: "#work"
+
+# Tool strips (stage 2). Each strip is a glass band that runs from its label to the right edge.
+# place: where the strip sits. landing = right after the landing, projects = right after the projects.
+# direction: left or right. speed: pixels per second.
+# logo: a file in public/logos (without .svg). Colours are baked into each file; edit the file to change one.
+# Logo sources: Simple Icons (CC0), Devicon (MIT; Zustand, Framer Motion, Playwright),
+# Lobe Icons (MIT; OpenAI, Groq, Langfuse), AWS Architecture Icons (AWS services).
+tools:
+  - label: AI and ML
+    place: landing
+    direction: left
+    speed: 34
+    items:
+      - { name: "Python", logo: python }
+      - { name: "PyTorch", logo: pytorch }
+      - { name: "TensorFlow", logo: tensorflow }
+      - { name: "Keras", logo: keras }
+      - { name: "OpenCV", logo: opencv }
+      - { name: "scikit-learn", logo: scikit-learn }
+      - { name: "NumPy", logo: numpy }
+      - { name: "pandas", logo: pandas }
+      - { name: "Jupyter", logo: jupyter }
+      - { name: "Hugging Face", logo: hugging-face }
+      - { name: "OpenAI", logo: openai }
+      - { name: "Claude", logo: claude }
+      - { name: "Gemini", logo: gemini }
+      - { name: "Groq", logo: groq }
+      - { name: "Ollama", logo: ollama }
+      - { name: "LangChain", logo: langchain }
+      - { name: "LangGraph", logo: langgraph }
+      - { name: "Langfuse", logo: langfuse }
+      - { name: "OpenRouter", logo: openrouter }
+      - { name: "MLflow", logo: mlflow }
+  - label: Cloud and DevOps
+    place: landing
+    direction: right
+    speed: 30
+    items:
+      - { name: "Docker", logo: docker }
+      - { name: "Kubernetes", logo: kubernetes }
+      - { name: "Terraform", logo: terraform }
+      - { name: "GitHub Actions", logo: github-actions }
+      - { name: "Git", logo: git }
+      - { name: "Linux", logo: linux }
+      - { name: "nginx", logo: nginx }
+      - { name: "Vercel", logo: vercel }
+      - { name: "EC2", logo: ec2 }
+      - { name: "ECR", logo: ecr }
+      - { name: "ECS", logo: ecs }
+      - { name: "S3", logo: s3 }
+      - { name: "CloudFront", logo: cloudfront }
+      - { name: "Lambda", logo: lambda }
+      - { name: "Bedrock", logo: bedrock }
+      - { name: "Systems Manager", logo: systems-manager }
+  - label: Backend and data
+    place: projects
+    direction: left
+    speed: 26
+    items:
+      - { name: "FastAPI", logo: fastapi }
+      - { name: "Flask", logo: flask }
+      - { name: "Django", logo: django }
+      - { name: "Node.js", logo: node-js }
+      - { name: "Express", logo: express }
+      - { name: "Pydantic", logo: pydantic }
+      - { name: "Streamlit", logo: streamlit }
+      - { name: "PostgreSQL", logo: postgresql }
+      - { name: "MySQL", logo: mysql }
+      - { name: "MongoDB", logo: mongodb }
+      - { name: "SQLite", logo: sqlite }
+      - { name: "SQLAlchemy", logo: sqlalchemy }
+      - { name: "Redis", logo: redis }
+      - { name: "Kafka", logo: kafka }
+      - { name: "Supabase", logo: supabase }
+      - { name: "Firebase", logo: firebase }
+  - label: Frontend
+    place: projects
+    direction: right
+    speed: 42
+    items:
+      - { name: "TypeScript", logo: typescript }
+      - { name: "JavaScript", logo: javascript }
+      - { name: "React", logo: react }
+      - { name: "Next.js", logo: next-js }
+      - { name: "Redux", logo: redux }
+      - { name: "Zustand", logo: zustand }
+      - { name: "Tailwind CSS", logo: tailwind-css }
+      - { name: "Vite", logo: vite }
+      - { name: "Framer Motion", logo: framer-motion }
+      - { name: "three.js", logo: three-js }
+      - { name: "Playwright", logo: playwright }
