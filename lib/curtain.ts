@@ -1,4 +1,4 @@
-// The white curtain's opening, as an SVG path, for a given closing progress.
+// The U opening (white, with the character inside), as an SVG path, for a given closing progress.
 // Opening in 0..1 units, from the 10 Dec sketch: corners at the top, walls at a and b,
 // straight wall from y1 to y2, U bottom at y3.
 export type Shape = { a: number; b: number; y1: number; y2: number; y3: number };
@@ -23,14 +23,15 @@ export function closedShape(m: Shape, e: number): Shape {
   };
 }
 
-export function holePath(W: number, H: number, m: Shape): string {
+// dy shifts the whole opening down (negative = up), used to drop the U in from above the screen.
+export function holePath(W: number, H: number, m: Shape, dy = 0): string {
   const X = (v: number) => (v * W).toFixed(1);
-  const Y = (v: number) => (v * H).toFixed(1);
+  const Y = (v: number) => (v * H + dy).toFixed(1);
   const c = (m.a + m.b) / 2, r = (m.b - m.a) / 2, q = m.y2 + (m.y3 - m.y2) * 0.62;
-  return `M0 0 C${X(m.a * 0.7)} 0 ${X(m.a)} ${Y(m.y1 * 0.4)} ${X(m.a)} ${Y(m.y1)} L${X(m.a)} ${Y(m.y2)} ` +
+  return `M0 ${Y(0)} C${X(m.a * 0.7)} ${Y(0)} ${X(m.a)} ${Y(m.y1 * 0.4)} ${X(m.a)} ${Y(m.y1)} L${X(m.a)} ${Y(m.y2)} ` +
     `C${X(m.a)} ${Y(q)} ${X(c - r * 0.55)} ${Y(m.y3)} ${X(c)} ${Y(m.y3)} ` +
     `C${X(c + r * 0.55)} ${Y(m.y3)} ${X(m.b)} ${Y(q)} ${X(m.b)} ${Y(m.y2)} ` +
-    `L${X(m.b)} ${Y(m.y1)} C${X(m.b)} ${Y(m.y1 * 0.4)} ${X(1 - (1 - m.b) * 0.7)} 0 ${X(1)} 0 Z`;
+    `L${X(m.b)} ${Y(m.y1)} C${X(m.b)} ${Y(m.y1 * 0.4)} ${X(1 - (1 - m.b) * 0.7)} ${Y(0)} ${X(1)} ${Y(0)} Z`;
 }
 
 // Whole curtain: the full rectangle with the opening cut out (fill-rule evenodd).

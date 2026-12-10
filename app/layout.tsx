@@ -20,6 +20,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     '--font-sans': `"${fonts.sans}", system-ui, sans-serif`,
     '--font-serif': `"${fonts.serif}", Georgia, serif`,
     '--font-mono': `"${fonts.mono}", ui-monospace, monospace`,
+    '--font-code': '"JetBrains Mono", ui-monospace, monospace',
   } as CSSProperties;
   return (
     <html lang="en" style={vars}>

@@ -4,8 +4,12 @@
 site:
   title: Abhishek Mohite
   description: Software developer building AI products end to end, from model to cloud.
-  prompt: "> whoami"           # typed above the logo in the intro
-  role: Software Developer     # fades in under the logo
+  prompt: ">whoami"            # typed first, in its own block, then moves above the name
+  name: "{>ABHISHEK_MOHITE}"   # the big name in the intro
+  role: software developer     # typed in its own block under the name
+  logo:                        # the two-line logo typed into the top-left after the intro
+    - "{>ABHISHEK"
+    - " ↳MOHITE}"
 
 # Colours. Any CSS colour works.
 colors:
@@ -13,7 +17,7 @@ colors:
   stage: "#FFFFFF"      # layer behind the character, seen through the U
   curtain: "#000000"    # the curtain around the U and the page below it
   ink: "#F4F3EE"        # main text on the curtain
-  muted: "#9A9A9E"      # secondary text on the curtain
+  muted: "#C4C4C8"      # secondary text on the curtain
   light: "#F4F3EE"      # intro text (prompt, role)
   aurora:               # the three drifting lights behind the character
     - "#BDBDBD"

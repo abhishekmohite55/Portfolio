@@ -8,7 +8,7 @@ export type Status = { label: string; color: string };
 export type Project = { name: string; note: string; status: string; href: string };
 
 export type SiteConfig = {
-  site: { title: string; description: string; prompt: string; role: string };
+  site: { title: string; description: string; prompt: string; name: string; role: string; logo: string[] };
   colors: { intro: string; stage: string; curtain: string; ink: string; muted: string; light: string; aurora: [string, string, string] };
   fonts: { sans: string; serif: string; mono: string };
   aurora: { duration: number; intensity: number };
@@ -29,12 +29,4 @@ export function loadConfig(): SiteConfig {
   }
   if (cfg.colors.aurora?.length !== 3) throw new Error('config.yaml: colors.aurora needs exactly 3 colours');
   return cfg;
-}
-
-// The wordmark path, taken from the logo file so it lives in one place.
-export function loadLogoPath(): string {
-  const svg = readFileSync(join(root, 'assets/logo/abhishek-mohite-logo.svg'), 'utf8');
-  const d = svg.match(/<path[^>]*\sd="([^"]+)"/)?.[1];
-  if (!d) throw new Error('assets/logo/abhishek-mohite-logo.svg: no path found');
-  return d;
 }
