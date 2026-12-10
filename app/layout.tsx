@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { CSSProperties, ReactNode } from 'react';
 import { loadConfig } from '@/lib/config';
 import './globals.css';
+import './cards.css';
 
 export function generateMetadata(): Metadata {
   const { site } = loadConfig();
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     '--muted': colors.muted,
     '--light': colors.light,
     '--font-sans': `"${fonts.sans}", system-ui, sans-serif`,
+    '--font-text': `"${fonts.text}", ui-monospace, monospace`,
     '--font-serif': `"${fonts.serif}", Georgia, serif`,
     '--font-mono': `"${fonts.mono}", ui-monospace, monospace`,
     '--font-code': '"JetBrains Mono", ui-monospace, monospace',
