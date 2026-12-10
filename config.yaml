@@ -4,22 +4,22 @@
 site:
   title: Abhishek Mohite
   description: Software developer building AI products end to end, from model to cloud.
-  prompt: ">whoami"            # typed first, in its own block, then moves above the name
-  name: "{>ABHISHEK_MOHITE}"   # the big name in the intro
-  role: software developer     # typed in its own block under the name
-  logo:                        # the two-line logo typed into the top-left after the intro
-    - "{>ABHISHEK"
-    - " ↳MOHITE}"
+  prompt: ">whoami_" # typed first, in its own block, then moves above the name
+  name: "{>ABHISHEK_MOHITE}" # the big name in the intro
+  role: software_developer_ # typed in its own block under the name
+  logo: # the two-line logo typed into the top-left after the intro
+    - ">ABHISHEK"
+    - " ↳MOHITE"
 
 # Colours. Any CSS colour works.
 colors:
-  intro: "#000000"      # background of the intro (whoami, logo through the mesh)
-  stage: "#FFFFFF"      # layer behind the character, seen through the U
-  curtain: "#000000"    # the curtain around the U and the page below it
-  ink: "#F4F3EE"        # main text on the curtain
-  muted: "#C4C4C8"      # secondary text on the curtain
-  light: "#F4F3EE"      # intro text (prompt, role)
-  aurora:               # the three drifting lights behind the character
+  intro: "#000000" # background of the intro (whoami, logo through the mesh)
+  stage: "#FFFFFF" # layer behind the character, seen through the U
+  curtain: "#000000" # the curtain around the U and the page below it
+  ink: "#F4F3EE" # main text on the curtain
+  muted: "#C4C4C8" # secondary text on the curtain
+  light: "#F4F3EE" # intro text (prompt, role)
+  aurora: # the three drifting lights behind the character
     - "#BDBDBD"
     - "#E2E2E2"
     - "#CFCFCF"
@@ -27,13 +27,14 @@ colors:
 # Fonts. Files for these three are in public/fonts. Another name only works if
 # the font is installed on the visitor's machine or its files are added there.
 fonts:
-  sans: "Be Vietnam Pro"    # body, buttons, project names, the bold part of the headline
-  serif: "EB Garamond"      # italic parts of the headline, the role line
-  mono: "IBM Plex Mono"     # the > whoami prompt only
+  sans: "Be Vietnam Pro" # headings: the bold part of the headline, section headings, card names, band numbers
+  text: "DejaVu Sans Mono" # normal text: body, buttons, descriptions, ribbon labels, card text
+  serif: "EB Garamond" # italic parts of the headline, the role line
+  mono: "IBM Plex Mono" # the > whoami prompt only
 
 aurora:
-  duration: 20      # seconds for the fastest light to finish one drift
-  intensity: 0.45   # 0..1
+  duration: 20 # seconds for the fastest light to finish one drift
+  intensity: 0.45 # 0..1
 
 character:
   # Sprite sheets (copied from site/public/assets) and their meta.json live in public/character.
@@ -80,7 +81,7 @@ projects:
       status: live
       href: https://github.com/abhishekmohite55/PixSift
     - name: Square 1
-      note: "TODO: one-line description"   # placeholder, replace with the real line
+      note: "TODO: one-line description" # placeholder, replace with the real line
       status: dev
       href: "#work"
 
@@ -174,3 +175,185 @@ tools:
       - { name: "Framer Motion", logo: framer-motion }
       - { name: "three.js", logo: three-js }
       - { name: "Playwright", logo: playwright }
+
+# Projects section (stage 3): one sideways row of ReadingMorphCards, then a band of numbers.
+# Words in *stars* in the heading go italic. Screenshots live in public/projects (1905 x 905, webp).
+# A project with no shots gets a plain "screenshot coming soon" cover until you add them.
+# tools: the 4 key tools; the 4th shows only on the closed face. stack: the full list on the back
+# (logo = a file in public/logos without .svg; leave it out for a text-only chip).
+work:
+  eyebrow: "~ proof of work"
+  heading: "Things I've *built.*"
+  projects:
+    - name: PixSift
+      hint: Smart photo de-duplication
+      status: live
+      desc: A local app that finds exact copies, near-duplicates and look-alike photos, lets you review them before anything moves, and sends extras to a quarantine folder with one-click restore.
+      tools:
+        - { name: Python, role: Language }
+        - { name: CLIP, role: AI search }
+        - { name: Postgres, role: Database }
+        - { name: Streamlit, role: Interface }
+      shots: [pixsift-1.webp, pixsift-2.webp, pixsift-3.webp, pixsift-4.webp]
+      links:
+        - { label: View on GitHub, href: "https://github.com/abhishekmohite55/PixSift" }
+      back:
+        what: Years of photos fill up with copies and near-copies. PixSift finds them on your own computer and helps you clear them safely.
+        points:
+          - Finds exact copies, near-duplicates and look-alike photos
+          - Search your photos by typing what is in them
+          - "Never deletes: extras go to a quarantine folder you can restore from"
+          - "Fast: AI scanning at about 116 photos a second on a mid-range GPU"
+        stack:
+          - { name: Python, logo: python }
+          - { name: PyTorch, logo: pytorch }
+          - { name: CLIP }
+          - { name: PostgreSQL, logo: postgresql }
+          - { name: pgvector }
+          - { name: Docker, logo: docker }
+          - { name: Streamlit, logo: streamlit }
+          - { name: Alembic }
+    - name: CarLens
+      hint: Used-car price from a walkaround video
+      status: live
+      desc: Upload a walkaround video of a used car and get a fair price range in INR. An AI pipeline reads the plate, odometer, tyres and damage, asks you to confirm, then checks the market.
+      tools:
+        - { name: LangGraph, role: AI pipeline }
+        - { name: FastAPI, role: Backend }
+        - { name: React, role: Frontend }
+        - { name: AWS, role: Hosting }
+      shots: [carlens-1.webp, carlens-2.webp, carlens-3.webp]
+      links:
+        - { label: Open live app, href: "https://d12akaiorrfbtx.cloudfront.net" }
+        - { label: GitHub, href: "https://github.com/abhishekmohite55/CarLens" }
+      back:
+        what: Pricing a used car fairly means checking damage, tyres, the odometer and market listings by hand. CarLens does it from one video.
+        points:
+          - A 10-step AI pipeline, and you confirm the details before it prices
+          - Every AI call shows what was sent and what came back
+          - A failed run resumes from the step that failed, with backup AI models
+          - Deploys to AWS automatically, with rollback
+        stack:
+          - { name: LangGraph, logo: langgraph }
+          - { name: Gemini, logo: gemini }
+          - { name: OpenCV, logo: opencv }
+          - { name: FastAPI, logo: fastapi }
+          - { name: PostgreSQL, logo: postgresql }
+          - { name: React, logo: react }
+          - { name: Docker, logo: docker }
+          - { name: AWS, logo: ec2 }
+          - { name: GitHub Actions, logo: github-actions }
+    - name: GlideIt
+      hint: Your codebase as an interactive map
+      status: live
+      desc: A command-line tool that reads Python and React code and turns it into an offline, interactive map of what calls what, laid out in clean layers.
+      tools:
+        - { name: Tree-sitter, role: Parser }
+        - { name: Python, role: CLI }
+        - { name: React, role: Graph UI }
+        - { name: ELK.js, role: Layout }
+      shots: [glideit-1.webp]
+      links:
+        - { label: View on GitHub, href: "https://github.com/abhishekmohite55/GlideIt" }
+      back:
+        what: After a few months nobody remembers what calls what in a codebase. GlideIt draws the map for you.
+        points:
+          - "Three views: code flow, API routes and the React component tree"
+          - One offline HTML file, nothing to host
+          - Depth slider and call-chain trace on hover
+          - Installs a docstring skill into 20 AI coding agents
+        stack:
+          - { name: Python, logo: python }
+          - { name: Tree-sitter }
+          - { name: React, logo: react }
+          - { name: Vite, logo: vite }
+          - { name: React Flow }
+          - { name: ELK.js }
+    - name: Recomp Protocol
+      hint: Body recomposition tracker
+      status: live
+      desc: Reads InBody scan files, compares you against a natural physique target and tracks progress between scans, with a workout split, diet planner and supplements synced to the cloud.
+      tools:
+        - { name: React, role: Frontend }
+        - { name: Vite, role: Build }
+        - { name: Firebase, role: Database }
+        - { name: Vercel, role: Hosting }
+      shots: [recomp-1.webp, recomp-2.webp, recomp-3.webp]
+      links:
+        - { label: Open live app, href: "https://recomp-app-seven.vercel.app" }
+        - { label: GitHub, href: "https://github.com/abhishekmohite55/recomp-app" }
+      back:
+        what: Body scans are full of numbers that are hard to compare over time. Recomp turns them into clear progress against a target.
+        points:
+          - Reads 20+ values from InBody scan files
+          - Compares 8 key metrics between scans
+          - Targets based on FFMI (muscle for your height)
+          - Editable workout split, diet planner and supplements, synced to the cloud
+        stack:
+          - { name: React, logo: react }
+          - { name: Vite, logo: vite }
+          - { name: Firebase, logo: firebase }
+          - { name: Vercel, logo: vercel }
+    - name: AI Proctoring
+      hint: Exam integrity with computer vision
+      status: live
+      desc: "Watches the webcam during an online exam and flags cheating in real time: who is there, where they look, and what is on the desk, with live alerts on a dashboard."
+      tools:
+        - { name: OpenCV, role: Vision }
+        - { name: Keras, role: Head pose }
+        - { name: YOLOv3, role: Objects }
+        - { name: Flask, role: API }
+      shots: []
+      links:
+        - { label: View on GitHub, href: "https://github.com/abhishekmohite55/AI-Powered-Video-And-Image-Processing" }
+      back:
+        what: Online exams are easy to cheat in when nobody is watching. This system watches the webcam and raises alerts.
+        points:
+          - Face match against registered students
+          - Gaze and head-pose tracking with my own Keras model
+          - Spots phones, laptops and books with YOLOv3
+          - Catches photo spoofs and mouth movement, with a live alert dashboard
+        stack:
+          - { name: Python, logo: python }
+          - { name: OpenCV, logo: opencv }
+          - { name: dlib }
+          - { name: YOLOv3 }
+          - { name: TensorFlow, logo: tensorflow }
+          - { name: Keras, logo: keras }
+          - { name: Flask, logo: flask }
+    - name: Driver Drowsiness
+      hint: Real-time drowsiness alarm
+      status: live
+      desc: A webcam app that watches the driver's eyes, builds a drowsiness score while they stay closed and sounds an alarm before it is too late. College project; I designed and built the full system.
+      tools:
+        - { name: OpenCV, role: Eye finder }
+        - { name: Keras, role: Eye model }
+        - { name: Python, role: Language }
+        - { name: Pygame, role: Alarm }
+      shots: []
+      links:
+        - { label: View on GitHub, href: "https://github.com/abhishekmohite55/Driver--Drowsiness-Detection-System" }
+      back:
+        what: Tired drivers cause accidents. This app notices closing eyes and wakes the driver up.
+        points:
+          - Finds the eyes in real time from the webcam
+          - A small neural network marks each eye open or closed
+          - A drowsiness score rises while the eyes stay closed
+          - An alarm sounds when the score gets too high
+        stack:
+          - { name: Python, logo: python }
+          - { name: OpenCV, logo: opencv }
+          - { name: TensorFlow, logo: tensorflow }
+          - { name: Keras, logo: keras }
+          - { name: NumPy, logo: numpy }
+          - { name: Pygame }
+  # The band under the cards, left to right. "skills" is the wide cell: each group shows its count.
+  # Skills are only ones his projects or job back up (docs/portfolio-summary.md, résumé).
+  band:
+    - { value: "6", label: Projects shipped }
+    - { value: "2", label: Apps live on the web }
+    - skills:
+        Languages: [Python, JavaScript, TypeScript, SQL, PL/SQL]
+        Frameworks: [FastAPI, Flask, React, Vite, Tailwind CSS, React Flow, LangGraph, LangChain]
+        DevOps and cloud: [Docker, GitHub Actions, AWS, nginx, Vercel]
+    - { value: "2", label: AWS certifications }

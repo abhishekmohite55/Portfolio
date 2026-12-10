@@ -1,11 +1,13 @@
 'use client';
-import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { animate, stagger, utils } from 'animejs';
 import type { SiteConfig } from '@/lib/config';
 import { closedShape, holePath, NARROW, WIDE } from '@/lib/curtain';
 import { runAscii } from '@/lib/ascii';
 import Character from './Character';
+import Headline from './Headline';
 import ToolStrip from './ToolStrip';
+import Work from './Work';
 
 // Flow: 1 `>whoami` types in a block on black · 2 the ASCII field fades in (and never moves
 // or restarts after that) · 3 the whoami block glides above the name, the name fades in ·
@@ -20,18 +22,6 @@ const SCROLL_LAG = 0.12;   // s; smoothing of scroll so wheel steps glide
 const PIN = SCROLL_SPAN;  // screens of scroll where only the U and character move (until the U has closed); then the page scrolls. Keep .spacer in globals.css = 100dvh + PIN screens
 const easeIO = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const narrow = () => innerWidth <= 820;
-
-// "word *italic words* word" → words, with starred parts set in the serif italic.
-function Headline({ text }: { text: string }) {
-  return (
-    <>
-      {text.split('*').map((part, i) => {
-        const words = part.split(/\s+/).filter(Boolean).map((w, j) => <Fragment key={j}><span className="w">{w}</span> </Fragment>);
-        return i % 2 ? <em key={i}>{words}</em> : <Fragment key={i}>{words}</Fragment>;
-      })}
-    </>
-  );
-}
 
 function Projects({ config, id }: { config: SiteConfig; id: string }) {
   return (
@@ -283,10 +273,7 @@ export default function Home({ config }: { config: SiteConfig }) {
         <div className="strips">
           {config.tools.filter((s) => s.place === 'landing').map((s) => <ToolStrip key={s.label} strip={s} />)}
         </div>
-        <section className="slot" aria-label="Projects">
-          <h2>Featured projects go here</h2>
-          <p>Stage 3 (the project cards) goes here, between the two pairs of tool strips.</p>
-        </section>
+        <Work config={config} />
         <div className="strips">
           {config.tools.filter((s) => s.place === 'projects').map((s) => <ToolStrip key={s.label} strip={s} />)}
         </div>

@@ -7,11 +7,22 @@ export type Button = Link & { style: 'primary' | 'ghost' };
 export type Status = { label: string; color: string };
 export type Project = { name: string; note: string; status: string; href: string };
 export type ToolStrip = { label: string; place: 'landing' | 'projects'; direction: 'left' | 'right'; speed: number; items: { name: string; logo: string }[] };
+export type WorkProject = {
+  name: string;
+  hint: string;
+  status: string;
+  desc: string;
+  tools: { name: string; role: string }[];
+  shots: string[];
+  links: Link[];
+  back: { what: string; points: string[]; stack: { name: string; logo?: string }[] };
+};
+export type BandItem = { value: string; label: string } | { skills: Record<string, string[]> };
 
 export type SiteConfig = {
   site: { title: string; description: string; prompt: string; name: string; role: string; logo: string[] };
   colors: { intro: string; stage: string; curtain: string; ink: string; muted: string; light: string; aurora: [string, string, string] };
-  fonts: { sans: string; serif: string; mono: string };
+  fonts: { sans: string; text: string; serif: string; mono: string };
   aurora: { duration: number; intensity: number };
   character: { folder: string };
   hero: { headline: string; text: string; buttons: Button[] };
@@ -19,9 +30,11 @@ export type SiteConfig = {
   statuses: Record<string, Status>;
   projects: { heading: string; items: Project[] };
   tools: ToolStrip[];
+  work: { eyebrow: string; heading: string; projects: WorkProject[]; band: BandItem[] };
 };
 
 const root = process.cwd();
+const logoExists = (logo: string) => existsSync(join(root, 'public/logos', `${logo}.svg`));
 
 // Read on every request in dev, so edits show on reload.
 export function loadConfig(): SiteConfig {
@@ -32,7 +45,18 @@ export function loadConfig(): SiteConfig {
   for (const s of cfg.tools) {
     if (s.place !== 'landing' && s.place !== 'projects') throw new Error(`config.yaml: tool strip "${s.label}" has unknown place "${s.place}"`);
     for (const it of s.items) {
-      if (!existsSync(join(root, 'public/logos', `${it.logo}.svg`))) throw new Error(`config.yaml: no logo public/logos/${it.logo}.svg for "${it.name}"`);
+      if (!logoExists(it.logo)) throw new Error(`config.yaml: no logo public/logos/${it.logo}.svg for "${it.name}"`);
+    }
+  }
+  for (const p of cfg.work.projects) {
+    if (!cfg.statuses[p.status]) throw new Error(`config.yaml: work project "${p.name}" has unknown status "${p.status}"`);
+    if (p.tools.length !== 4) throw new Error(`config.yaml: work project "${p.name}" needs exactly 4 tools`);
+    if (!p.links.length) throw new Error(`config.yaml: work project "${p.name}" needs at least one link`);
+    for (const f of p.shots) {
+      if (!existsSync(join(root, 'public/projects', f))) throw new Error(`config.yaml: no screenshot public/projects/${f} for "${p.name}"`);
+    }
+    for (const t of p.back.stack) {
+      if (t.logo && !logoExists(t.logo)) throw new Error(`config.yaml: no logo public/logos/${t.logo}.svg for "${t.name}" in "${p.name}"`);
     }
   }
   if (cfg.colors.aurora?.length !== 3) throw new Error('config.yaml: colors.aurora needs exactly 3 colours');
