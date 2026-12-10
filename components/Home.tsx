@@ -5,6 +5,7 @@ import type { SiteConfig } from '@/lib/config';
 import { closedShape, holePath, NARROW, WIDE } from '@/lib/curtain';
 import { runAscii } from '@/lib/ascii';
 import Character from './Character';
+import ToolStrip from './ToolStrip';
 
 // Flow: 1 `>whoami` types in a block on black · 2 the ASCII field fades in (and never moves
 // or restarts after that) · 3 the whoami block glides above the name, the name fades in ·
@@ -16,6 +17,7 @@ const LOGO_MS = 45;       // ms per logo character
 const ASCII_DIM = 0.35;   // opacity of the dark ASCII field, so text on top stays readable
 const SCROLL_SPAN = 1.1;   // screens of scroll to close the curtain
 const SCROLL_LAG = 0.12;   // s; smoothing of scroll so wheel steps glide
+const PIN = SCROLL_SPAN;  // screens of scroll where only the U and character move (until the U has closed); then the page scrolls. Keep .spacer in globals.css = 100dvh + PIN screens
 const easeIO = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const narrow = () => innerWidth <= 820;
 
@@ -74,6 +76,7 @@ export default function Home({ config }: { config: SiteConfig }) {
     who: useRef<HTMLSpanElement>(null), name: useRef<HTMLHeadingElement>(null), role: useRef<HTMLSpanElement>(null),
     character: useRef<HTMLDivElement>(null), logo: useRef<HTMLAnchorElement>(null), links: useRef<HTMLDivElement>(null),
     curtain: useRef<HTMLDivElement>(null), hero: useRef<HTMLElement>(null), proj: useRef<HTMLDivElement>(null),
+    after: useRef<HTMLElement>(null), ghost: useRef<HTMLDivElement>(null),
   };
   const [tracking, setTracking] = useState(false);
   const aspect = useRef(0.9);
@@ -94,29 +97,33 @@ export default function Home({ config }: { config: SiteConfig }) {
 
   useEffect(() => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let alive = true, raf = 0, curtainIn = false, prog = 0, goal = 0, last = performance.now(), dirty = true, tracked = false;
+    let alive = true, raf = 0, curtainIn = false, prog = 0, goal = 0, sy = 0, last = performance.now(), dirty = true, tracked = false;
     const drop = { d: 0 };   // 0 = U above the screen, 1 = U in place
 
     // The U is a clip on the inside layer; nothing else moves, so the ASCII underneath never shifts.
     const drawCurtain = () => {
       const W = innerWidth, H = innerHeight, e = easeIO(prog), lift = (1 - drop.d) * H;
+      const top = r.ghost.current!.offsetTop; // read layout before any style write this frame
       r.inside.current!.style.clipPath = e >= 0.998 ? 'path("M0 0Z")'
         : `path("${holePath(W, H, closedShape(narrow() ? NARROW : WIDE, e), -lift)}")`;
-      const fade = 1 - Math.max(0, (prog - 0.55) / 0.45);
-      for (const el of [r.hero.current, r.proj.current]) if (el) { el.style.translate = `0 ${-prog * H * 0.14}px`; el.style.opacity = String(fade); }
+      // First PIN screens: cards stay, only the U and character rise. Then the cards scroll up with the page
+      // (no fade) and the tool strips follow right below them.
+      for (const el of [r.hero.current, r.proj.current]) if (el) el.style.translate = `0 ${-Math.max(0, sy - PIN * H)}px`;
+      // The page below is fixed and moved by the same smoothed scroll, so cards and strips never drift apart.
+      r.after.current!.style.transform = `translate3d(0, ${top - sy}px, 0)`;
       r.character.current!.style.translate = `-50% ${-e * H * 0.35 - lift}px`;
     };
-    const goalFromScroll = () => Math.min(1, Math.max(0, scrollY / (innerHeight * SCROLL_SPAN)));
-    const onScroll = () => { goal = goalFromScroll(); };
+    const goalFromScroll = () => scrollY; // raw scroll in px; sy follows it smoothly
+    const onScroll = () => { goal = goalFromScroll(); dirty = true; };
     const onResize = () => { layoutRef.current(); dirty = true; };
 
     // One loop for the U: follows scroll through a low-pass filter so wheel steps glide.
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (curtainIn) {
-        const next = reduce ? goal : prog + (goal - prog) * (1 - Math.exp(-dt / SCROLL_LAG));
-        const settled = Math.abs(goal - next) < 0.0005 ? goal : next;
-        if (settled !== prog) { prog = settled; dirty = true; }
+        const next = reduce ? goal : sy + (goal - sy) * (1 - Math.exp(-dt / SCROLL_LAG));
+        const settled = Math.abs(goal - next) < 0.3 ? goal : next;
+        if (settled !== sy) { sy = settled; prog = Math.min(1, Math.max(0, sy / (innerHeight * SCROLL_SPAN))); dirty = true; }
         // Head stops following once the U has mostly closed over it.
         const track = prog < 0.6;
         if (track !== tracked) { tracked = track; setTracking(track); } // React state only on change, not every frame
@@ -201,12 +208,14 @@ export default function Home({ config }: { config: SiteConfig }) {
       unlock();
     }
 
+    const ro = new ResizeObserver(() => { r.ghost.current!.style.height = `${r.after.current!.offsetHeight}px`; dirty = true; });
+    ro.observe(r.after.current!);
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onResize);
     raf = requestAnimationFrame(loop);
     play().catch((e) => { if (e !== STOP) throw e; });
     return () => {
-      alive = false; cancelAnimationFrame(raf);
+      alive = false; cancelAnimationFrame(raf); ro.disconnect();
       removeEventListener('scroll', onScroll); removeEventListener('resize', onResize);
     };
   }, [config.site.prompt]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -263,14 +272,24 @@ export default function Home({ config }: { config: SiteConfig }) {
       </nav>
 
       <div className="spacer" aria-hidden="true" />
-      <main className="after" id="work">
+      {/* Holds the page's scroll height and the #work anchor; .after itself is fixed and moved in drawCurtain. */}
+      <div className="after-ghost" id="work" ref={r.ghost} />
+      <main className="after" ref={r.after}>
         <div className="mob">
           <h2><Headline text={hero.headline} /></h2>
           <p>{hero.text}</p>
           <Projects config={config} id="proj-h-mob" />
         </div>
-        <h2>Featured projects go here</h2>
-        <p>The curtain has closed. The next storyboard section (the project cards) starts here.</p>
+        <div className="strips">
+          {config.tools.filter((s) => s.place === 'landing').map((s) => <ToolStrip key={s.label} strip={s} />)}
+        </div>
+        <section className="slot" aria-label="Projects">
+          <h2>Featured projects go here</h2>
+          <p>Stage 3 (the project cards) goes here, between the two pairs of tool strips.</p>
+        </section>
+        <div className="strips">
+          {config.tools.filter((s) => s.place === 'projects').map((s) => <ToolStrip key={s.label} strip={s} />)}
+        </div>
       </main>
     </>
   );
