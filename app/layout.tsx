@@ -1,0 +1,29 @@
+import type { Metadata } from 'next';
+import type { CSSProperties, ReactNode } from 'react';
+import { loadConfig } from '@/lib/config';
+import './globals.css';
+
+export function generateMetadata(): Metadata {
+  const { site } = loadConfig();
+  return { title: site.title, description: site.description };
+}
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  const { colors, fonts } = loadConfig();
+  // config.yaml colours and fonts become CSS variables; all styles read these.
+  const vars = {
+    '--stage': colors.stage,
+    '--curtain': colors.curtain,
+    '--ink': colors.ink,
+    '--muted': colors.muted,
+    '--light': colors.light,
+    '--font-sans': `"${fonts.sans}", system-ui, sans-serif`,
+    '--font-serif': `"${fonts.serif}", Georgia, serif`,
+    '--font-mono': `"${fonts.mono}", ui-monospace, monospace`,
+  } as CSSProperties;
+  return (
+    <html lang="en" style={vars}>
+      <body className="locked">{children}</body>
+    </html>
+  );
+}

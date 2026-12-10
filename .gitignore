@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets
+.env*
+
+# documents are not tracked
+*.md
+_legacy/
+
+# local tools
+.claude/
+.playwright-mcp/
+.vercel/
+
+# OS / logs
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

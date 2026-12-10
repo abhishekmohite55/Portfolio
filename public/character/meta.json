@@ -1,0 +1,10 @@
+{
+  "count": 240,
+  "perSheet": 80,
+  "cols": 10,
+  "w": 539,
+  "h": 603,
+  "pad": 2,
+  "fps": 24,
+  "sheets": ["hero-sheet-0.webp", "hero-sheet-1.webp", "hero-sheet-2.webp"]
+}

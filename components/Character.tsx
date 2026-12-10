@@ -1,0 +1,191 @@
+'use client';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+
+/*
+ * Head-tracking character: the same renderer and motion as site/src/components/CharacterHero.tsx
+ * (PixiJS on the GPU, damped spring, cross-fade near the midpoint, idle blinks),
+ * using the same sheets (site/public/assets/hero-sheet-0..2.webp, copied to public/character).
+ * The docking and typing clip are left out: here the curtain closes over the character instead.
+ *
+ * Look clip frame layout. The clip is one full circle of the head:
+ *   0–5 centre · 6–14 blink · 15–47 right then up-right · 48–79 up · 80–95 up-left
+ *   96–135 left · 136–145 down-left · 146–175 down at the laptop · 176–187 down-right
+ *   188–215 right again · 216–224 blink · 225–239 back to centre
+ */
+type Meta = { perSheet: number; cols: number; w: number; h: number; pad: number; fps: number; sheets: string[] };
+
+const CFG = {
+  spring: { stiffness: 42, damping: 13 },   // ≈ critically damped: no overshoot, no crawl
+  idleMs: 2500,                              // ms of mouse stillness before returning to centre
+  idleBlinkDelay: [3200, 6800] as const,
+  deadZone: 0.18,                            // cursor this close to the face (normalised) → look at viewer
+};
+
+const range = (a: number, b: number) => { const out: number[] = []; for (let i = a; i <= b; i++) out.push(i); return out; };
+// One pass round the circle, blinks left out. Both ends are the centre pose.
+const TRACK = [...range(0, 5), ...range(15, 215), ...range(225, 239)];
+const BLINK = range(5, 14);
+// Cursor angle in degrees (0 = right, 90 = up, 180 = left, 270 = down) → frame.
+const ARC = [[0, 30], [45, 44], [90, 66], [135, 90], [180, 115], [225, 140], [270, 160], [315, 177], [360, 200]];
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const trackPos = (frame: number) => TRACK.indexOf(frame) / (TRACK.length - 1);
+function arcFrame(deg: number) {
+  for (let i = 1; i < ARC.length; i++) {
+    const [a0, f0] = ARC[i - 1], [a1, f1] = ARC[i];
+    if (deg <= a1) return Math.round(f0 + (f1 - f0) * (deg - a0) / (a1 - a0));
+  }
+  return ARC[ARC.length - 1][1];
+}
+
+type Props = { folder: string; tracking: boolean; onReady?: (aspect: number) => void };
+
+const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder, tracking, onReady }, ref) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const trackRef = useRef(tracking);
+  trackRef.current = tracking;
+  useImperativeHandle(ref, () => wrap.current!);
+
+  useEffect(() => {
+    const el = wrap.current!;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let disposed = false, destroy = () => {};
+    let pose = 0, vel = 0, target = 0;
+    let blink: { t: number } | null = null;
+    let blinkTimer: ReturnType<typeof setTimeout> | undefined, idleTimer: ReturnType<typeof setTimeout> | undefined;
+    let ready = false;
+
+    function nearest(...ps: number[]) {
+      let best = 0, bestD = Infinity;
+      for (const p of ps) { const c = p + Math.round(pose - p), d = Math.abs(c - pose); if (d < bestD) { best = c; bestD = d; } }
+      return best;
+    }
+    const restTarget = () => Math.round(pose);
+
+    function scheduleBlink() {
+      clearTimeout(blinkTimer);
+      if (!ready || reducedMotion.matches || disposed) return;
+      const [a, b] = CFG.idleBlinkDelay;
+      blinkTimer = setTimeout(() => {
+        if (!document.hidden && pose === 0 && target === 0 && trackRef.current) blink = { t: 0 }; else scheduleBlink();
+      }, a + Math.random() * (b - a));
+    }
+
+    function targetFromPointer(x: number, y: number) {
+      const r = el.getBoundingClientRect(), H = innerHeight;
+      const eyeY = r.top + r.height * 0.3; // eyes about 30% down the sprite
+      const dx = (x - (r.left + r.width / 2)) / (innerWidth * 0.42);
+      const span = y < eyeY ? eyeY : H - eyeY; // up measured against space above the eyes, down against below
+      const dy = (eyeY - y) / Math.max(span, 1);
+      if (Math.hypot(dx, dy) < CFG.deadZone) return restTarget();
+      const deg = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+      // Level-right exists twice on the loop (frames 30 and 200): take the nearer.
+      if (deg < 22.5 || deg > 337.5) return nearest(trackPos(30), trackPos(200));
+      return nearest(trackPos(arcFrame(deg)));
+    }
+
+    const onMove = (e: PointerEvent) => {
+      if (!trackRef.current) return;
+      if (blink) blink = null;
+      target = targetFromPointer(e.clientX, e.clientY);
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => { target = restTarget(); scheduleBlink(); }, CFG.idleMs);
+    };
+    const onRelease = () => { clearTimeout(idleTimer); target = restTarget(); scheduleBlink(); };
+    const onPointerUp = (e: PointerEvent) => { if (e.pointerType !== 'mouse') onRelease(); };
+    const onVisibility = () => { if (document.hidden) onRelease(); };
+    addEventListener('pointermove', onMove, { passive: true });
+    addEventListener('pointerdown', onMove, { passive: true });
+    addEventListener('pointercancel', onRelease);
+    addEventListener('pointerup', onPointerUp);
+    addEventListener('blur', onRelease);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    (async () => {
+      const PIXI = await import('pixi.js'); // loaded in the browser only
+      const res = await fetch(`${folder}/meta.json`);
+      if (!res.ok) { console.error(`Character: ${folder}/meta.json missing`); return; }
+      const meta: Meta = await res.json();
+      const app = new PIXI.Application();
+      await app.init({ resizeTo: el, backgroundAlpha: 0, antialias: true, autoDensity: true, resolution: Math.min(devicePixelRatio || 1, 2) });
+      if (disposed) { app.destroy(true); return; }
+      destroy = () => { app.ticker.stop(); app.destroy(true); };
+      app.canvas.setAttribute('role', 'img');
+      app.canvas.setAttribute('aria-label', 'Illustrated Abhishek at a laptop, turning to follow your cursor');
+      el.appendChild(app.canvas);
+
+      let tex: InstanceType<typeof PIXI.Texture>[];
+      try { tex = await Promise.all(meta.sheets.map((s) => PIXI.Assets.load<InstanceType<typeof PIXI.Texture>>(`${folder}/${s}`))); }
+      catch (err) { console.warn('[character] sheet load failed:', err); return; }
+      if (disposed) return;
+
+      const frames: InstanceType<typeof PIXI.Texture>[] = [];
+      const frameTexture = (i: number) => {
+        if (!frames[i]) {
+          const { w, h, pad, perSheet, cols } = meta, k = i % perSheet;
+          frames[i] = new PIXI.Texture({
+            source: tex[Math.floor(i / perSheet)].source,
+            frame: new PIXI.Rectangle((k % cols) * (w + 2 * pad) + pad, Math.floor(k / cols) * (h + 2 * pad) + pad, w, h),
+          });
+        }
+        return frames[i];
+      };
+      const lookA = new PIXI.Sprite(frameTexture(0)), lookB = new PIXI.Sprite(frameTexture(0));
+      lookB.visible = false;
+      app.stage.addChild(lookA, lookB);
+      onReady?.(meta.w / meta.h);
+      ready = true;
+      scheduleBlink();
+
+      app.ticker.add((ticker) => {
+        const dt = Math.min(ticker.deltaMS / 1000, 1 / 20);
+        if (!trackRef.current && !blink) target = restTarget(); // face the viewer while the curtain covers him
+        // spring
+        if (blink) {
+          blink.t += dt * meta.fps;
+          if (blink.t >= BLINK.length - 1) { blink = null; scheduleBlink(); }
+        } else {
+          const { stiffness: k, damping: d } = CFG.spring, steps = Math.ceil(dt / (1 / 240)), h = dt / steps;
+          for (let s = 0; s < steps; s++) { vel += (k * (target - pose) - d * vel) * h; pose += vel * h; }
+          if (Math.abs(pose - target) < 0.0005 && Math.abs(vel) < 0.005) {
+            pose = target; vel = 0;
+            if (target === Math.round(target)) pose = target = 0; // drop whole laps
+          }
+        }
+        // draw: both sprites fill the canvas
+        const W = app.screen.width, H = app.screen.height;
+        for (const s of [lookA, lookB]) { s.x = 0; s.y = 0; s.width = W; s.height = H; }
+        if (blink) {
+          lookA.texture = frameTexture(BLINK[clamp(Math.floor(blink.t), 0, BLINK.length - 1)]);
+          lookB.visible = false;
+          return;
+        }
+        const u = (pose - Math.floor(pose)) * (TRACK.length - 1);
+        const i = clamp(Math.floor(u), 0, TRACK.length - 2), f0 = TRACK[i], f1 = TRACK[i + 1], frac = u - i;
+        if (Math.abs(f1 - f0) !== 1) {
+          // A seam where the blink frames were cut out: the poses differ, so never blend them.
+          lookA.texture = frameTexture(frac < 0.5 ? f0 : f1);
+          lookB.visible = false;
+        } else {
+          // Blend only near the midpoint: a ghosted double frame reads as blur.
+          lookA.texture = frameTexture(f0);
+          lookB.texture = frameTexture(f1);
+          lookB.alpha = smooth(0.3, 0.7, frac);
+          lookB.visible = lookB.alpha > 0.004;
+        }
+      });
+    })();
+
+    return () => {
+      disposed = true; destroy();
+      removeEventListener('pointermove', onMove); removeEventListener('pointerdown', onMove);
+      removeEventListener('pointercancel', onRelease); removeEventListener('pointerup', onPointerUp);
+      removeEventListener('blur', onRelease); document.removeEventListener('visibilitychange', onVisibility);
+      clearTimeout(blinkTimer); clearTimeout(idleTimer);
+    };
+  }, [folder, onReady]);
+
+  return <div ref={wrap} className="character" />;
+});
+
+export default Character;

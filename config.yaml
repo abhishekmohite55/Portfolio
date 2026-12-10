@@ -1,0 +1,81 @@
+# Everything editable on the landing page lives here.
+# After an edit: in dev (npm run dev) reload the page; for production run npm run build again.
+
+site:
+  title: Abhishek Mohite
+  description: Software developer building AI products end to end, from model to cloud.
+  prompt: "> whoami"           # typed above the logo in the intro
+  role: Software Developer     # fades in under the logo
+
+# Colours. Any CSS colour works.
+colors:
+  intro: "#000000"      # background of the intro (whoami, logo through the mesh)
+  stage: "#FFFFFF"      # layer behind the character, seen through the U
+  curtain: "#000000"    # the curtain around the U and the page below it
+  ink: "#F4F3EE"        # main text on the curtain
+  muted: "#9A9A9E"      # secondary text on the curtain
+  light: "#F4F3EE"      # intro text (prompt, role)
+  aurora:               # the three drifting lights behind the character
+    - "#BDBDBD"
+    - "#E2E2E2"
+    - "#CFCFCF"
+
+# Fonts. Files for these three are in public/fonts. Another name only works if
+# the font is installed on the visitor's machine or its files are added there.
+fonts:
+  sans: "Be Vietnam Pro"    # body, buttons, project names, the bold part of the headline
+  serif: "EB Garamond"      # italic parts of the headline, the role line
+  mono: "IBM Plex Mono"     # the > whoami prompt only
+
+aurora:
+  duration: 20      # seconds for the fastest light to finish one drift
+  intensity: 0.45   # 0..1
+
+character:
+  # Sprite sheets (copied from site/public/assets) and their meta.json live in public/character.
+  folder: /character
+
+hero:
+  # Wrap words in *stars* to set them in the italic serif.
+  headline: "I build *AI products* end to end, *from model to cloud.*"
+  text: "Tools that solve a real problem, not demos. AI that runs in the real world: on roads, in exam halls, on your photo library."
+  buttons:
+    - label: Get in touch
+      href: "#contact"
+      style: primary
+    - label: Schedule a meeting
+      href: "#contact"
+      style: ghost
+
+nav:
+  - label: Work
+    href: "#work"
+  - label: About
+    href: "#about"
+  - label: Contact
+    href: "#contact"
+
+# Status of a project decides its dot colour and its label.
+statuses:
+  live:
+    label: Live
+    color: "#22C55E"
+  dev:
+    label: In development
+    color: "#F59E0B"
+
+projects:
+  heading: Building right now
+  items:
+    - name: CarLens
+      note: Used-car price from a walkaround video
+      status: live
+      href: https://github.com/abhishekmohite55/CarLens
+    - name: PixSift
+      note: Smart photo de-duplication
+      status: live
+      href: https://github.com/abhishekmohite55/PixSift
+    - name: Square 1
+      note: "TODO: one-line description"   # placeholder, replace with the real line
+      status: dev
+      href: "#work"
