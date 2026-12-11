@@ -86,7 +86,7 @@ projects:
       href: "#work"
 
 # Tool strips (stage 2). Each strip is a glass band that runs from its label to the right edge.
-# place: where the strip sits. landing = right after the landing, projects = right after the projects.
+# place: where the strip sits. landing = right after the landing, projects = after Projects and Skills (before Code snapshot).
 # direction: left or right. speed: pixels per second.
 # logo: a file in public/logos (without .svg). Colours are baked into each file; edit the file to change one.
 # Logo sources: Simple Icons (CC0), Devicon (MIT; Zustand, Framer Motion, Playwright),
@@ -357,6 +357,101 @@ work:
         Frameworks: [FastAPI, Flask, React, Vite, Tailwind CSS, React Flow, LangGraph, LangChain]
         DevOps and cloud: [Docker, GitHub Actions, AWS, nginx, Vercel]
     - { value: "2", label: AWS certifications }
+
+# Stage 6: the Skills section, right after Projects (from skills-demo-v3.html). One sideways row with arrows;
+# all cards share one width, and every card grows to the tallest one, so add text freely.
+# Front: title, stat + unit, proof, then key tech cells (1 to 3 tools: name + role, short names), like the project cards.
+# Back (click / tap): "Proven in", each project and how it used the skill. projects: names must match work: projects.
+# Real numbers only (docs/context.md).
+skills:
+  eyebrow: "~ skills"
+  heading: "Proven in *code.*"
+  items:
+    - title: Agentic LLM pipelines
+      stat: "10"
+      unit: steps
+      proof: "LangGraph pipeline turns a car walkaround video into an INR price range, with a human confirm step, model fallbacks and web search. Python checks the AI's price."
+      tools:
+        - { name: "LangGraph", role: "Pipeline" }
+        - { name: "Gemini", role: "Vision" }
+        - { name: "Tavily", role: "Web search" }
+      projects:
+        - { name: CarLens, how: "Gemini locates items in the video, AI checks damage, tyres, km and model, Tavily searches prices; OpenRouter fallbacks keep it running." }
+    - title: Semantic search
+      stat: "25 / 25"
+      unit: queries
+      proof: "Text search like \"photos of ...\" put the right photo in the top 5 every time, with CLIP embeddings stored in pgvector."
+      tools:
+        - { name: "CLIP", role: "Embeddings" }
+        - { name: "pgvector", role: "Vectors" }
+        - { name: "PyTorch", role: "GPU" }
+      projects:
+        - { name: PixSift, how: "CLIP finds AI-similar photos and powers text search. 33.7 images/s end to end on a GTX 1050 Ti." }
+    - title: Computer vision
+      stat: "3"
+      unit: projects
+      proof: "Face recognition, gaze and head pose, banned-object and spoof checks on a live dashboard; eye-state drowsiness alarm; sharpest-frame picking for car photos."
+      tools:
+        - { name: "OpenCV", role: "Frames" }
+        - { name: "YOLOv3", role: "Objects" }
+        - { name: "dlib", role: "Landmarks" }
+      projects:
+        - { name: AI Proctoring, how: "Face recognition, gaze and head pose, YOLOv3 banned objects, spoof and mouth checks; Flask API and live dashboard." }
+        - { name: Driver Drowsiness, how: "Haar cascade finds the eyes, a CNN says open or closed, an alarm fires when the score passes 15." }
+        - { name: CarLens, how: "OpenCV picks the sharpest frames from the walkaround video." }
+    - title: Training own models
+      stat: "101,656"
+      unit: images
+      proof: "Trained my own head-pose CNN. Error on BIWI: pitch 11.0°, yaw 13.9°, roll 7.5°. Also a CNN for open and closed eyes."
+      tools:
+        - { name: "Keras", role: "CNNs" }
+        - { name: "TensorFlow", role: "Training" }
+        - { name: "OpenCV", role: "Eye crops" }
+      projects:
+        - { name: AI Proctoring, how: "Own Keras head-pose CNN, 101,656 training images, tested on BIWI." }
+        - { name: Driver Drowsiness, how: "Keras CNN for open and closed eyes. College project, team of 5; I designed and built the full system." }
+    - title: Data at scale
+      stat: "~15 s"
+      unit: re-scan
+      proof: "43,265 photos (73.5 GB): a full scan takes 54 min, a re-scan about 15 s. A size pre-filter skips 86.4% of hashing; 12.786 GB found to free."
+      tools:
+        - { name: "SHA-256", role: "Exact" }
+        - { name: "pHash", role: "Near" }
+        - { name: "CLIP", role: "AI-similar" }
+      projects:
+        - { name: PixSift, how: "Exact copies by SHA-256, near copies by pHash, AI-similar by CLIP. Never deletes: quarantine with one-click restore." }
+    - title: Shipping and testing
+      stat: "222"
+      unit: tests
+      proof: "CarLens deploys to AWS with automatic rollback. GlideIt has 38 tests across Python 3.9 to 3.12."
+      tools:
+        - { name: "Docker", role: "Containers" }
+        - { name: "AWS", role: "Deploy" }
+        - { name: "pytest", role: "Tests" }
+      projects:
+        - { name: CarLens, how: "Docker, nginx and AWS deploy with automatic rollback; 222 tests." }
+        - { name: GlideIt, how: "38 tests, run on Python 3.9 to 3.12." }
+    - title: Developer tooling
+      stat: "20"
+      unit: AI agents
+      proof: "A CLI that parses Python and React code into an offline, interactive graph with 3 views, plus a docstring skill for 20 AI coding agents."
+      tools:
+        - { name: "Tree-sitter", role: "Parsing" }
+        - { name: "React Flow", role: "Graph" }
+        - { name: "ELK.js", role: "Layout" }
+      projects:
+        - { name: GlideIt, how: "Tree-sitter parses the code, React Flow and ELK.js lay out the graph; code flow, API routes and JSX views; works fully offline." }
+    - title: Full-stack apps
+      stat: "20+"
+      unit: values parsed
+      proof: "Recomp reads InBody reports and plans workouts and diet. CarLens has a React admin app on FastAPI and Postgres."
+      tools:
+        - { name: "React", role: "UI" }
+        - { name: "FastAPI", role: "API" }
+        - { name: "Firebase", role: "Data" }
+      projects:
+        - { name: Recomp Protocol, how: "React, Vite and Firebase; InBody parser, FFMI targets, 8-metric comparison, workout and diet planner. Live on Vercel." }
+        - { name: CarLens, how: "React, Vite and TypeScript admin app on FastAPI with Postgres and Alembic." }
 
 # Stage 4: the Code snapshot section, a Linux terminal (from code-snapshot-terminal-demo.html).
 # It types `neofetch` once when it comes on screen, then the prompt stays live: visitors type help, whoami, projects, ...

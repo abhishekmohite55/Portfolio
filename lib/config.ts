@@ -22,6 +22,7 @@ export type TerminalConfig = {
   whoami: string[]; github: string; info: [string, string][]; logo: string;
 };
 export type Cert = { name: string; issuer: string; level: string; code: string; issued: string; until: string; badge: string; href: string };
+export type Skill = { title: string; stat: string; unit: string; proof: string; tools: { name: string; role: string }[]; projects: { name: string; how: string }[] };
 export type BandItem = { value: string; label: string } | { skills: Record<string, string[]> };
 
 export type SiteConfig = {
@@ -38,6 +39,7 @@ export type SiteConfig = {
   work: { eyebrow: string; heading: string; projects: WorkProject[]; band: BandItem[] };
   terminal: TerminalConfig;
   certs: { eyebrow: string; heading: string; items: Cert[] };
+  skills: { eyebrow: string; heading: string; items: Skill[] };
 };
 
 const root = process.cwd();
@@ -73,6 +75,14 @@ export function loadConfig(): SiteConfig {
   for (const c of cfg.certs?.items ?? []) {
     if (!existsSync(join(root, 'public/certs', c.badge))) throw new Error(`config.yaml: no badge public/certs/${c.badge} for "${c.name}"`);
     if (!c.href) throw new Error(`config.yaml: cert "${c.name}" needs a verify link (href)`);
+  }
+  const workNames = new Set(cfg.work.projects.map((p) => p.name));
+  for (const s of cfg.skills?.items ?? []) {
+    if (!s.projects?.length) throw new Error(`config.yaml: skill "${s.title}" needs at least one project`);
+    if (!s.tools?.length || s.tools.length > 3) throw new Error(`config.yaml: skill "${s.title}" needs 1 to 3 tools`);
+    for (const p of s.projects) {
+      if (!workNames.has(p.name)) throw new Error(`config.yaml: skill "${s.title}" names "${p.name}", which is not a project in work:`);
+    }
   }
   if (cfg.colors.aurora?.length !== 3) throw new Error('config.yaml: colors.aurora needs exactly 3 colours');
   return cfg;

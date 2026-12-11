@@ -10,6 +10,7 @@ import ToolStrip from './ToolStrip';
 import Terminal from './Terminal';
 import Work from './Work';
 import Certs from './Certs';
+import Skills from './Skills';
 
 // Flow: 1 `>whoami` types in a block on black · 2 the ASCII field fades in (and never moves
 // or restarts after that) · 3 the whoami block glides above the name, the name fades in ·
@@ -276,6 +277,7 @@ export default function Home({ config }: { config: SiteConfig }) {
           {config.tools.filter((s) => s.place === 'landing').map((s) => <ToolStrip key={s.label} strip={s} />)}
         </div>
         <Work config={config} />
+        <Skills config={config} />
         <div className="strips">
           {config.tools.filter((s) => s.place === 'projects').map((s) => <ToolStrip key={s.label} strip={s} />)}
         </div>
