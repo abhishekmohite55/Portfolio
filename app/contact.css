@@ -1,0 +1,94 @@
+/* Stage 7: Contact and footer (from contact-footer-demo.html), the last screen of the page.
+   Heading to footer fit one screen: the calendar is a square sized from the screen height.
+   Every class starts with cf- (the section is .contact) so nothing clashes. */
+.after:has(> .cf){padding-bottom:0}
+.cf{--line:rgba(255,255,255,.14);--fill:rgba(255,255,255,.06);--pad:clamp(18px,2.6vh,30px);--padx:clamp(24px,2.8vw,48px);--cal:clamp(240px,calc(100svh - 472px),420px);
+  min-height:100svh;display:flex;flex-direction:column;margin:0 calc(-1 * clamp(20px,6vw,96px))}
+/* Heading on the left gutter like every other section; only the card is centred. */
+.contact{flex:1;display:flex;flex-direction:column;justify-content:center;padding:clamp(58px,7vh,80px) clamp(20px,6vw,96px) clamp(14px,2.4vh,36px)} /* top clears the fixed nav logo */
+.cf-wrap{width:100%}
+.contact .eyebrow{margin:0 0 clamp(6px,1.2vh,14px);font:400 12px var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.contact h2{margin:0 0 clamp(14px,2.6vh,32px);font-weight:600;font-size:clamp(28px,min(3.4vw,5.2vh),56px);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
+.contact h2 em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em;text-transform:none;margin-left:.15em}
+.contact p{margin:0;max-width:none}
+
+/* Glass card, same recipe as the project and cert cards. */
+.cf-card{position:relative;width:fit-content;max-width:100%;margin:0 auto;display:grid;grid-template-columns:auto minmax(320px,420px);border-radius:22px;isolation:isolate;
+  background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));box-shadow:0 0 0 1.5px rgba(255,255,255,.24),0 12px 40px -8px rgba(0,0,0,.6);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.cf-card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,0) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,.25));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.cf-card h3{margin:0 0 12px;font:600 17px/1.2 var(--font-sans);color:var(--ink)}
+.contact .cf-sub{margin:-8px 0 12px;font-size:12px;line-height:1.5;color:var(--muted)}
+
+/* Top row: the ways to reach him, one line across the card. */
+.cf-ways{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;margin:0;padding:var(--pad) var(--padx);list-style:none;border-bottom:1px solid var(--line)}
+.cf-ways li{flex:1 1 auto}
+.cf-ways a{display:flex;align-items:center;gap:12px;min-height:46px;padding:5px 16px 5px 5px;border-radius:14px;color:var(--ink);text-decoration:none;
+  background:var(--fill);font-size:14px;white-space:nowrap;transition:background .2s}
+.cf-ico{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.09)}
+.cf-ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* a little wider than tall: more side padding than top and bottom */
+.cf-sec{padding:var(--pad) var(--padx)}
+.cf-sec+.cf-sec{border-left:1px solid var(--line);display:flex;flex-direction:column}
+
+/* Calendar: a true square, no box around it. */
+.cf-cal{width:var(--cal);height:var(--cal);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto auto repeat(6,minmax(0,1fr));place-items:center}
+.cf-cal-top{grid-column:1/-1;width:100%;display:flex;align-items:center;justify-content:space-between}
+.cf-cal-top p{font:500 15px var(--font-sans);color:var(--ink)}
+.cf-nav,.cf-day{border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer;transition:background .2s,transform .15s}
+.cf-nav{width:40px;height:40px;font:400 20px var(--font-sans)}
+.cf-nav:disabled{opacity:.25;cursor:default}
+.cf-wd{font:400 10px var(--font-code);letter-spacing:.08em;color:var(--muted);padding:4px 0}
+.cf-day{width:min(44px,calc(var(--cal) / 8.2));aspect-ratio:1;padding:0;font:500 14px var(--font-sans)}
+.cf-day:disabled{color:rgba(255,255,255,.22);cursor:default}
+.cf-day:active:not(:disabled){transform:scale(.94)}
+/* Picked day: a glass bead. */
+.cf-day[aria-pressed=true]{font-weight:600;background:linear-gradient(135deg,rgba(255,255,255,.34),rgba(255,255,255,.08));
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5),inset 0 1px 1px rgba(255,255,255,.6),0 6px 18px -4px rgba(0,0,0,.7)}
+
+/* Inputs and form: the message box grows so both columns end together. */
+.cf-card input,.cf-card textarea{width:100%;min-height:44px;padding:10px 14px;border:0;border-radius:12px;background:rgba(0,0,0,.35);color:var(--ink);
+  font:16px var(--font-text);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .2s}
+.cf-card input:focus,.cf-card textarea:focus{outline:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+.cf-card input[aria-invalid=true]{box-shadow:inset 0 0 0 1px #ff6b6b}
+.cf-date{width:var(--cal) !important;margin-top:12px;letter-spacing:.04em}
+.cf-form{flex:1;display:flex;flex-direction:column;gap:8px}
+.cf-form label{display:grid;gap:5px;font-size:12px;color:var(--muted)}
+.cf-form label em{font-style:normal;color:var(--ink)}
+.cf-grow{flex:1;grid-template-rows:auto 1fr}
+.cf-form textarea{min-height:64px;resize:none}
+.cf-send{display:flex;align-items:center;gap:14px}
+.cf-btn{flex:none;height:44px;padding:0 20px;border:0;border-radius:999px;font:500 15px var(--font-sans);background:var(--ink);color:#000;cursor:pointer;transition:background .2s,transform .15s}
+.cf-btn:active{transform:scale(.97)}
+.contact .cf-msg{font-size:13px;line-height:1.4}.cf-msg.err{color:#ff8a8a}.cf-msg.ok{color:#8ae234}
+.cf a:focus-visible,.cf button:focus-visible,.cf input:focus-visible,.cf textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){
+  .cf-ways a:hover{background:rgba(255,255,255,.11)}
+  .cf-nav:hover:not(:disabled),.cf-day:hover:not(:disabled):not([aria-pressed=true]){background:rgba(255,255,255,.08)}
+  .cf-btn:hover{background:#fff}
+}
+
+/* Footer: an editor status bar. */
+.cf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;padding:10px clamp(20px,6vw,96px);border-top:1px solid var(--line);
+  background:rgba(10,10,12,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-size:12px;color:var(--muted)}
+.cf-foot span{white-space:nowrap}
+.cf-top{margin-left:auto;display:inline-flex;align-items:center;min-height:32px;color:var(--ink);text-decoration:none}
+.cf-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22C55E;margin-right:6px;box-shadow:0 0 8px #22C55E;animation:cf-pulse 2.4s infinite}
+@keyframes cf-pulse{50%{opacity:.45}}
+
+/* Short laptop screens: drop the small print so the frame still fits. */
+@media (max-height:770px) and (min-width:761px){
+  .cf{--pad:14px;--padx:clamp(20px,2.4vw,36px)}.contact .eyebrow,.contact .cf-sub{display:none}.cf-ways a{min-height:42px}
+  .cf-form{gap:5px}.cf-form textarea{min-height:40px}.cf-card h3{margin-bottom:8px}.contact h2{margin-bottom:12px}
+}
+/* Phones: everything stacks (this screen scrolls). */
+@media (max-width:760px){
+  .cf{--padx:20px;--cal:min(calc(100vw - 2 * clamp(20px,6vw,96px) - 40px),380px)}
+  .cf-card{width:100%;grid-template-columns:minmax(0,1fr)}
+  .cf-ways{flex-direction:column}
+  .cf-sec+.cf-sec{border-left:0;border-top:1px solid var(--line)}
+  .cf-form textarea{min-height:110px}.cf-top{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){.cf *{transition:none !important;animation:none !important}}

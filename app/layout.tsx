@@ -6,6 +6,7 @@ import './cards.css';
 import './terminal.css';
 import './certs.css';
 import './skills.css';
+import './contact.css';
 
 export function generateMetadata(): Metadata {
   const { site } = loadConfig();
