@@ -11,6 +11,7 @@ import Terminal from './Terminal';
 import Work from './Work';
 import Certs from './Certs';
 import Skills from './Skills';
+import Contact from './Contact';
 
 // Flow: 1 `>whoami` types in a block on black · 2 the ASCII field fades in (and never moves
 // or restarts after that) · 3 the whoami block glides above the name, the name fades in ·
@@ -201,6 +202,14 @@ export default function Home({ config }: { config: SiteConfig }) {
       unlock();
     }
 
+    // #contact sits inside the fixed .after, so the browser can't jump to it: scroll to where it lands instead.
+    const toContact = (e: MouseEvent) => {
+      if (!(e.target as Element).closest?.('a[href="#contact"]')) return;
+      e.preventDefault();
+      const c = document.getElementById('contact')?.closest<HTMLElement>('.cf');
+      if (c) scrollTo({ top: r.ghost.current!.offsetTop + c.offsetTop });
+    };
+    document.addEventListener('click', toContact);
     const ro = new ResizeObserver(() => { r.ghost.current!.style.height = `${r.after.current!.offsetHeight}px`; dirty = true; });
     ro.observe(r.after.current!);
     addEventListener('scroll', onScroll, { passive: true });
@@ -208,7 +217,7 @@ export default function Home({ config }: { config: SiteConfig }) {
     raf = requestAnimationFrame(loop);
     play().catch((e) => { if (e !== STOP) throw e; });
     return () => {
-      alive = false; cancelAnimationFrame(raf); ro.disconnect();
+      alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('click', toContact);
       removeEventListener('scroll', onScroll); removeEventListener('resize', onResize);
     };
   }, [config.site.prompt]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -283,6 +292,7 @@ export default function Home({ config }: { config: SiteConfig }) {
         </div>
         <Terminal config={config} />
         <Certs config={config} />
+        <Contact config={config} />
       </main>
     </>
   );

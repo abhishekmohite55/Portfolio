@@ -23,6 +23,7 @@ export type TerminalConfig = {
 };
 export type Cert = { name: string; issuer: string; level: string; code: string; issued: string; until: string; badge: string; href: string };
 export type Skill = { title: string; stat: string; unit: string; proof: string; tools: { name: string; role: string }[]; projects: { name: string; how: string }[] };
+export type ContactLink = { kind: 'email' | 'linkedin' | 'phone'; value: string; href: string };
 export type BandItem = { value: string; label: string } | { skills: Record<string, string[]> };
 
 export type SiteConfig = {
@@ -40,6 +41,8 @@ export type SiteConfig = {
   terminal: TerminalConfig;
   certs: { eyebrow: string; heading: string; items: Cert[] };
   skills: { eyebrow: string; heading: string; items: Skill[] };
+  contact: { eyebrow: string; heading: string; links: ContactLink[] };
+  footer: { items: string[]; status: string; copyright: string };
 };
 
 const root = process.cwd();
@@ -84,6 +87,11 @@ export function loadConfig(): SiteConfig {
       if (!workNames.has(p.name)) throw new Error(`config.yaml: skill "${s.title}" names "${p.name}", which is not a project in work:`);
     }
   }
+  for (const l of cfg.contact?.links ?? []) {
+    if (!['email', 'linkedin', 'phone'].includes(l.kind)) throw new Error(`config.yaml: contact link "${l.value}" has unknown kind "${l.kind}" (email, linkedin or phone)`);
+    if (!l.href) throw new Error(`config.yaml: contact link "${l.value}" needs an href`);
+  }
+  if (!cfg.footer?.items) throw new Error('config.yaml: footer is missing');
   if (cfg.colors.aurora?.length !== 3) throw new Error('config.yaml: colors.aurora needs exactly 3 colours');
   return cfg;
 }

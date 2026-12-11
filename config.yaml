@@ -515,3 +515,19 @@ certs:
       until: Oct 2029
       badge: aws-ai-practitioner.png
       href: https://www.credly.com/badges/526e6ce6-adfa-4fa5-bdf2-0f23fe479b85/public_url
+
+# Stage 7: Contact and footer, the last screen (from contact-footer-demo.html). One glass card: these links in a row
+# on top, then a one-date calendar (click or type dd/mm/yyyy) beside the form. Footer: an editor status bar.
+# kind sets the icon: email, linkedin or phone. Phone and email are shown on the site on his word (12 Dec).
+contact:
+  eyebrow: "~ contact"
+  heading: "Get in *touch.*"
+  links:
+    - { kind: email, value: abhishekmohite55@gmail.com, href: "mailto:abhishekmohite55@gmail.com" }
+    - { kind: linkedin, value: abhishekmohite9309, href: "https://www.linkedin.com/in/abhishekmohite9309" }
+    - { kind: phone, value: "+91 9022325597", href: "tel:+919022325597" }
+
+footer:
+  items: ["⎇ main ✓", "Python · TypeScript"]
+  status: "2 live apps · 6 projects" # keep in step with work: band
+  copyright: "© 2026 Abhishek Mohite"
