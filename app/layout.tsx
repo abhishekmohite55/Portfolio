@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { loadConfig } from '@/lib/config';
 import './globals.css';
 import './cards.css';
+import './terminal.css';
 
 export function generateMetadata(): Metadata {
   const { site } = loadConfig();

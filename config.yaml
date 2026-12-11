@@ -357,3 +357,42 @@ work:
         Frameworks: [FastAPI, Flask, React, Vite, Tailwind CSS, React Flow, LangGraph, LangChain]
         DevOps and cloud: [Docker, GitHub Actions, AWS, nginx, Vercel]
     - { value: "2", label: AWS certifications }
+
+# Stage 4: the Code snapshot section, a Linux terminal (from code-snapshot-terminal-demo.html).
+# It types `neofetch` once when it comes on screen, then the prompt stays live: visitors type help, whoami, projects, ...
+# `projects` reads work: projects (name, hint, GitHub link); `skills` reads the skills cell of work: band.
+terminal:
+  eyebrow: "~ how i work"
+  heading: "Code *snapshot.*"
+  user: abhishek
+  host: portfolio
+  login: "Last login: from portfolio on ttys001"
+  whoami:
+    - abhishek mohite, software developer.
+    - I build AI products end to end, from model to cloud.
+  github: https://github.com/abhishekmohite55
+  info: # the neofetch card, right of the logo
+    - [OS, Abhishek Mohite]
+    - [Role, Software developer]
+    - [Focus, "AI products, model to cloud"]
+    - [Projects, "6 shipped, 2 live on the web"]
+    - [Languages, "Python, TypeScript, JavaScript, SQL"]
+    - [Frameworks, "FastAPI, React, LangGraph, LangChain"]
+    - [Cloud, "AWS, Docker, GitHub Actions, Vercel"]
+    - [Certs, "2× AWS"]
+  # The {>AM logo in ASCII, his final version (same as F:\Portfolio\neofetch.txt). Keep every line the same length.
+  logo: |
+    @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+    @@@@@/"    \@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+    @@@@@|    __>@@@@@@@@@@@@@@@@@@@/"""""@@@@@@""""""\@@@@@@/""""""@@@
+    @@@@@|   |@@@@"\@@@@@@@@@@@@@@@@      \@@@@@      \@@@@@@/      @@@
+    @@@@@|   |@@@@   \"\@@@@@@@@@@@/       \@@@@       |@@@@|       @@@
+    @@@@/    |@@@@_      ""@@@@@@@/    \    @@@@        \@@/        @@@
+    @@@/     /@@@@@@@@\_   \@@@@@     |@\   \@@@    /   \@@    \    @@@
+    @<      <@@@@@@@@@""  _/@@@@/    /@@\    \@@    ||   |/   ||    @@@
+    @@@\     \@@@@"/     /@@@@@/              @@    |@\      /@|    @@@
+    @@@@\    |@@@@    _/@@@@@@@               \@    |@\      /@|    @@@
+    @@@@@|   |@@@@__/@@@@@@@@@/     @@@@@@\    \    |@@|    |@@|    @@@
+    @@@@@|    ">@@@@@@@@@@@@@______/@@@@@@@_________/@@@____@@@\____@@@
+    @@@@@\    /@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+    @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
