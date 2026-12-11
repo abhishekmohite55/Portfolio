@@ -7,6 +7,7 @@ import { runAscii } from '@/lib/ascii';
 import Character from './Character';
 import Headline from './Headline';
 import ToolStrip from './ToolStrip';
+import Terminal from './Terminal';
 import Work from './Work';
 
 // Flow: 1 `>whoami` types in a block on black · 2 the ASCII field fades in (and never moves
@@ -277,6 +278,7 @@ export default function Home({ config }: { config: SiteConfig }) {
         <div className="strips">
           {config.tools.filter((s) => s.place === 'projects').map((s) => <ToolStrip key={s.label} strip={s} />)}
         </div>
+        <Terminal config={config} />
       </main>
     </>
   );

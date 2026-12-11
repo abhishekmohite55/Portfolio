@@ -17,6 +17,10 @@ export type WorkProject = {
   links: Link[];
   back: { what: string; points: string[]; stack: { name: string; logo?: string }[] };
 };
+export type TerminalConfig = {
+  eyebrow: string; heading: string; user: string; host: string; login: string;
+  whoami: string[]; github: string; info: [string, string][]; logo: string;
+};
 export type BandItem = { value: string; label: string } | { skills: Record<string, string[]> };
 
 export type SiteConfig = {
@@ -31,6 +35,7 @@ export type SiteConfig = {
   projects: { heading: string; items: Project[] };
   tools: ToolStrip[];
   work: { eyebrow: string; heading: string; projects: WorkProject[]; band: BandItem[] };
+  terminal: TerminalConfig;
 };
 
 const root = process.cwd();
@@ -58,6 +63,10 @@ export function loadConfig(): SiteConfig {
     for (const t of p.back.stack) {
       if (t.logo && !logoExists(t.logo)) throw new Error(`config.yaml: no logo public/logos/${t.logo}.svg for "${t.name}" in "${p.name}"`);
     }
+  }
+  if (!cfg.terminal?.logo) throw new Error('config.yaml: terminal.logo is missing');
+  for (const row of cfg.terminal.info) {
+    if (!Array.isArray(row) || row.length !== 2) throw new Error('config.yaml: each terminal.info line needs [label, value]');
   }
   if (cfg.colors.aurora?.length !== 3) throw new Error('config.yaml: colors.aurora needs exactly 3 colours');
   return cfg;
