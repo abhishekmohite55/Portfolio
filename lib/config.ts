@@ -21,6 +21,7 @@ export type TerminalConfig = {
   eyebrow: string; heading: string; user: string; host: string; login: string;
   whoami: string[]; github: string; info: [string, string][]; logo: string;
 };
+export type Cert = { name: string; issuer: string; level: string; code: string; issued: string; until: string; badge: string; href: string };
 export type BandItem = { value: string; label: string } | { skills: Record<string, string[]> };
 
 export type SiteConfig = {
@@ -36,6 +37,7 @@ export type SiteConfig = {
   tools: ToolStrip[];
   work: { eyebrow: string; heading: string; projects: WorkProject[]; band: BandItem[] };
   terminal: TerminalConfig;
+  certs: { eyebrow: string; heading: string; items: Cert[] };
 };
 
 const root = process.cwd();
@@ -67,6 +69,10 @@ export function loadConfig(): SiteConfig {
   if (!cfg.terminal?.logo) throw new Error('config.yaml: terminal.logo is missing');
   for (const row of cfg.terminal.info) {
     if (!Array.isArray(row) || row.length !== 2) throw new Error('config.yaml: each terminal.info line needs [label, value]');
+  }
+  for (const c of cfg.certs?.items ?? []) {
+    if (!existsSync(join(root, 'public/certs', c.badge))) throw new Error(`config.yaml: no badge public/certs/${c.badge} for "${c.name}"`);
+    if (!c.href) throw new Error(`config.yaml: cert "${c.name}" needs a verify link (href)`);
   }
   if (cfg.colors.aurora?.length !== 3) throw new Error('config.yaml: colors.aurora needs exactly 3 colours');
   return cfg;

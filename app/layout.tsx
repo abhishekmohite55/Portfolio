@@ -4,6 +4,7 @@ import { loadConfig } from '@/lib/config';
 import './globals.css';
 import './cards.css';
 import './terminal.css';
+import './certs.css';
 
 export function generateMetadata(): Metadata {
   const { site } = loadConfig();

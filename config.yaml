@@ -396,3 +396,27 @@ terminal:
     @@@@@|    ">@@@@@@@@@@@@@______/@@@@@@@_________/@@@____@@@\____@@@
     @@@@@\    /@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
     @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+# Stage 5: the Certifications section, after Code snapshot (from certifications-demo.html).
+# Real data only, from his résumé and AWS certificates. Badges are the official Credly images in public/certs/.
+# More certificates later: add an item; every card keeps the same width, one per row.
+certs:
+  eyebrow: "~ certified"
+  heading: "Verified on *AWS.*"
+  items:
+    - name: AWS Certified Cloud Practitioner
+      issuer: Amazon Web Services
+      level: Foundational
+      code: CLF-C02
+      issued: Aug 2026
+      until: Aug 2029
+      badge: aws-cloud-practitioner.png
+      href: https://www.credly.com/badges/bd21a492-be68-4b59-a263-b188ce629f4e/public_url
+    - name: AWS Certified AI Practitioner
+      issuer: Amazon Web Services
+      level: Foundational
+      code: AIF-C01
+      issued: Oct 2026
+      until: Oct 2029
+      badge: aws-ai-practitioner.png
+      href: https://www.credly.com/badges/526e6ce6-adfa-4fa5-bdf2-0f23fe479b85/public_url
