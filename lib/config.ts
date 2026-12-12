@@ -47,7 +47,7 @@ export type SiteConfig = {
   certs: { eyebrow: string; heading: string; items: Cert[] };
   skills: { eyebrow: string; heading: string; items: Skill[] };
   contact: { eyebrow: string; heading: string; links: ContactLink[] };
-  footer: { items: string[]; status: string; copyright: string };
+  footer: { items: string[]; status: string; copyright: string; socials: { kind: string; label: string; href: string }[] };
 };
 
 const root = process.cwd();
@@ -100,6 +100,11 @@ export function loadConfig(): SiteConfig {
     if (!l.href) throw new Error(`config.yaml: contact link "${l.value}" needs an href`);
   }
   if (!cfg.footer?.items) throw new Error('config.yaml: footer is missing');
+  for (const l of cfg.footer.socials ?? []) {
+    if (!['linkedin', 'github', 'email', 'phone', 'instagram'].includes(l.kind)) throw new Error(`config.yaml: footer social "${l.label}" has unknown kind "${l.kind}" (linkedin, github, email, phone or instagram)`);
+    if (!l.href) throw new Error(`config.yaml: footer social "${l.label}" needs an href`);
+  }
+  cfg.footer.socials ??= [];
   if (cfg.colors.aurora?.length !== 3) throw new Error('config.yaml: colors.aurora needs exactly 3 colours');
   return cfg;
 }
