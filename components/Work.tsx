@@ -39,7 +39,7 @@ export default function Work({ config }: { config: SiteConfig }) {
   };
 
   return (
-    <section className="work" aria-label="Projects">
+    <section className="work" id="projects" aria-label="Projects">
       <div className="work-head">
         <div>
           <p className="eyebrow">{work.eyebrow}</p>

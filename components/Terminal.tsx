@@ -143,7 +143,7 @@ export default function Terminal({ config }: { config: SiteConfig }) {
   }, [t, work]);
 
   return (
-    <section className="code" aria-label="Code snapshot">
+    <section className="code" id="code" aria-label="Code snapshot">
       <p className="eyebrow">{t.eyebrow}</p>
       <h2><Headline text={t.heading} /></h2>
       <div className="tm-wrap">

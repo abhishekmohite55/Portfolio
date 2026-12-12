@@ -1,30 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { closedShape, curtainPath, holePath, WIDE } from './curtain.ts';
+import { holePath, INSET, WIDE } from './curtain.ts';
 
-test('open curtain keeps the sketch shape', () => {
-  assert.deepEqual(closedShape(WIDE, 0), { ...WIDE, flat: 0 });
-});
+const nums = (p: string) => p.match(/-?\d+\.\d/g)!.map(Number);
 
-test('closed curtain is a flat line across the full width', () => {
-  const s = closedShape(WIDE, 1);
-  assert.equal(s.a, 0);
-  assert.equal(s.b, 1);
-  assert.equal(s.y1 + s.y2 + s.y3, 0);
-});
-
-test('walls shrink faster than the bottom, so depths stay ordered', () => {
-  for (const e of [0.1, 0.4, 0.8]) {
-    const s = closedShape(WIDE, e);
-    assert.ok(s.y1 <= s.y2 && s.y2 <= s.y3, `order broken at e=${e}`);
-  }
-});
-
-test('fully closed path has no opening', () => {
-  assert.equal(curtainPath(100, 100, WIDE, 1), 'M0 0 H100 V100 H0 Z');
+test('opening runs from the top edge between the walls, inset a few px', () => {
+  assert.ok(holePath(1000, 1000, WIDE).startsWith(`M${327 + INSET}.0 0.0 L${327 + INSET}.0 `));
 });
 
 test('dy moves the whole opening, top edge included', () => {
-  assert.ok(holePath(100, 100, WIDE, -100).startsWith('M0 -100.0 '));
-  assert.ok(holePath(100, 100, WIDE).startsWith('M0 0.0 '));
+  assert.ok(holePath(1000, 1000, WIDE, -100).startsWith(`M${327 + INSET}.0 -100.0 `));
+  assert.ok(holePath(1000, 1000, WIDE, -100).includes(` ${780 - INSET - 100}.0 `));
+});
+
+test('every point stays inside the opening', () => {
+  const ns = nums(holePath(1000, 1000, WIDE));
+  const xs = ns.filter((_, i) => i % 2 === 0), ys = ns.filter((_, i) => i % 2 === 1);
+  assert.ok(Math.min(...xs) >= 327 + INSET - 0.05 && Math.max(...xs) <= 673 - INSET + 0.05);
+  assert.ok(Math.max(...ys) <= 780 - INSET + 0.05);
+});
+
+test('corners stay within half the opening on a narrow U', () => {
+  const ns = nums(holePath(100, 100, { a: 0.4, b: 0.6, y3: 0.8, r: 5 }));
+  const xs = ns.filter((_, i) => i % 2 === 0);
+  assert.ok(Math.min(...xs) >= 40 + INSET - 0.05 && Math.max(...xs) <= 60 - INSET + 0.05);
 });

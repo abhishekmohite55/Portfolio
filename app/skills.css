@@ -28,7 +28,7 @@
 .sk-back{background:var(--glass-fill),rgba(10,10,10,.9);transform:rotateY(180deg);gap:12px}
 /* Glass edge: 2.5px diagonal gradient stroke, like the project cards. */
 .sk-face::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;pointer-events:none;
-  background:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,0) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,.25));
+  background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,0) 35%,rgba(255,255,255,0) 65%,rgba(255,255,255,.35));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .sk-face:focus-visible{box-shadow:var(--glass-shadow),0 0 0 3px var(--focus)}
 

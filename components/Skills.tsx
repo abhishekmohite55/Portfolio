@@ -55,7 +55,7 @@ export default function Skills({ config }: { config: SiteConfig }) {
   };
 
   return (
-    <section className="skl" aria-label="Skills">
+    <section className="skl" id="skills" aria-label="Skills">
       <div className="work-head">
         <div>
           <p className="eyebrow">{skills.eyebrow}</p>

@@ -18,7 +18,6 @@
 html,body{margin:0;background:var(--curtain);color:var(--ink);font-family:var(--font-text)}
 /* Normal text is DejaVu Sans Mono (--font-text); headings stay in the sans. */
 h1,h2{font-family:var(--font-sans)}
-body.locked{overflow:hidden}
 /* no visible scrollbar (owner, 10 Dec); the page still scrolls */
 html{scrollbar-width:none}
 html::-webkit-scrollbar{display:none}
@@ -32,6 +31,7 @@ html::-webkit-scrollbar{display:none}
 .ascii.light{color:#000000;opacity:.35}
 /* inside the U: clip-path is set every frame from lib/curtain.ts */
 .inside{position:fixed;inset:0;z-index:1;background:var(--stage);overflow:hidden;clip-path:path("M0 0Z")}
+.charlayer{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none}
 
 /* intro: >whoami, the name, the role. Blocks size to their text (em padding). */
 .intro{position:fixed;inset:0;z-index:4;pointer-events:none;font-family:var(--font-code)}
@@ -67,9 +67,6 @@ html::-webkit-scrollbar{display:none}
 .navlogo{position:absolute;left:24px;top:16px;display:flex;flex-direction:column;font:800 18px/1.05 var(--font-code);letter-spacing:-.01em;white-space:pre;color:inherit;text-decoration:none;pointer-events:auto}
 .navlogo .ch{opacity:0}
 .navlogo .arrow{display:inline-block;width:1ch;height:1em;vertical-align:-.14em}
-.links{position:absolute;right:24px;top:22px;display:flex;gap:28px;opacity:0}
-.links a{color:inherit;text-decoration:none;font-size:15px;font-weight:500;line-height:32px;pointer-events:auto}
-.links a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 
 /* curtain */
 .curtain{position:fixed;inset:0;z-index:2;opacity:0;pointer-events:none}
@@ -119,7 +116,7 @@ html::-webkit-scrollbar{display:none}
 @media (hover:hover) and (pointer:fine){.proj a:hover b{text-decoration:underline;text-underline-offset:3px}}
 
 /* page under the curtain once it is closed */
-.spacer{height:210dvh} /* 100dvh + PIN (1.1 screens, Home.tsx): the first strip stays below the fold until the U has closed, then scrolls in */
+.spacer{height:100dvh} /* the landing; the page below starts right under it and scrolls in with the U (no pin) */
 .after{position:fixed;top:0;left:0;right:0;will-change:transform;z-index:3;background:transparent;min-height:100dvh;padding:24px clamp(20px,6vw,96px) 12vh}
 /* :where keeps these defaults weaker than component classes (stage 3 cards use p and h2). */
 :where(.after) h2{margin:0 0 12px;font-size:clamp(28px,3vw,44px);font-weight:600;letter-spacing:-.02em}
@@ -160,8 +157,6 @@ html::-webkit-scrollbar{display:none}
   .col{display:none}
   .mob{display:block;margin-bottom:64px}
   .mob .proj{display:block;position:static;width:auto;text-align:left;margin-top:40px}
-  .links{gap:16px;right:16px}
-  .links a{font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){
   .aurora span,.proj .dot,.caret{animation:none}

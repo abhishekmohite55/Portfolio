@@ -52,13 +52,13 @@ hero:
       href: "#contact"
       style: ghost
 
-nav:
-  - label: Work
-    href: "#work"
-  - label: About
-    href: "#about"
-  - label: Contact
-    href: "#contact"
+nav: # the glass tab bar at the top; href: a section id ("#top" is the landing); icon: home, projects, skills, code, certs, contact
+  - { label: Home, icon: home, href: "#top" }
+  - { label: Projects, icon: projects, href: "#projects" }
+  - { label: Skills, icon: skills, href: "#skills" }
+  - { label: Code, icon: code, href: "#code" }
+  - { label: Certs, icon: certs, href: "#certs" }
+  - { label: Contact, icon: contact, href: "#contact" }
 
 # Status of a project decides its dot colour and its label.
 statuses:
@@ -68,6 +68,9 @@ statuses:
   dev:
     label: In development
     color: "#F59E0B"
+  code:
+    label: Source on GitHub
+    color: "#8A8A90"
 
 projects:
   heading: Building right now
@@ -78,12 +81,12 @@ projects:
       href: https://github.com/abhishekmohite55/CarLens
     - name: PixSift
       note: Smart photo de-duplication
-      status: live
+      status: code
       href: https://github.com/abhishekmohite55/PixSift
     - name: Square 1
-      note: "TODO: one-line description" # placeholder, replace with the real line
+      note: Business system and 3D-print web store
       status: dev
-      href: "#work"
+      href: "#projects"
 
 # Tool strips (stage 2). Each strip is a glass band that runs from its label to the right edge.
 # place: where the strip sits. landing = right after the landing, projects = after Projects and Skills (before Code snapshot).
@@ -187,7 +190,7 @@ work:
   projects:
     - name: PixSift
       hint: Smart photo de-duplication
-      status: live
+      status: code
       desc: A local app that finds exact copies, near-duplicates and look-alike photos, lets you review them before anything moves, and sends extras to a quarantine folder with one-click restore.
       tools:
         - { name: Python, role: Language }
@@ -245,7 +248,7 @@ work:
           - { name: GitHub Actions, logo: github-actions }
     - name: GlideIt
       hint: Your codebase as an interactive map
-      status: live
+      status: code
       desc: A command-line tool that reads Python and React code and turns it into an offline, interactive map of what calls what, laid out in clean layers.
       tools:
         - { name: Tree-sitter, role: Parser }
@@ -296,7 +299,7 @@ work:
           - { name: Vercel, logo: vercel }
     - name: AI Proctoring
       hint: Exam integrity with computer vision
-      status: live
+      status: code
       desc: "Watches the webcam during an online exam and flags cheating in real time: who is there, where they look, and what is on the desk, with live alerts on a dashboard."
       tools:
         - { name: OpenCV, role: Vision }
@@ -323,7 +326,7 @@ work:
           - { name: Flask, logo: flask }
     - name: Driver Drowsiness
       hint: Real-time drowsiness alarm
-      status: live
+      status: code
       desc: A webcam app that watches the driver's eyes, builds a drowsiness score while they stay closed and sounds an alarm before it is too late. College project; I designed and built the full system.
       tools:
         - { name: OpenCV, role: Eye finder }

@@ -7,6 +7,7 @@ import './terminal.css';
 import './certs.css';
 import './skills.css';
 import './contact.css';
+import './nav.css';
 
 export function generateMetadata(): Metadata {
   const { site } = loadConfig();
@@ -30,7 +31,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   } as CSSProperties;
   return (
     <html lang="en" style={vars}>
-      <body className="locked">{children}</body>
+      <body>{children}</body>
     </html>
   );
 }

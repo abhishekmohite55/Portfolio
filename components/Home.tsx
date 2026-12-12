@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { animate, stagger, utils } from 'animejs';
 import type { SiteConfig } from '@/lib/config';
-import { closedShape, holePath, NARROW, WIDE } from '@/lib/curtain';
+import { holePath, NARROW, WIDE } from '@/lib/curtain';
 import { runAscii } from '@/lib/ascii';
 import Character from './Character';
 import Headline from './Headline';
@@ -12,19 +12,18 @@ import Work from './Work';
 import Certs from './Certs';
 import Skills from './Skills';
 import Contact from './Contact';
+import TabBar, { sectionTop } from './TabBar';
 
 // Flow: 1 `>whoami` types in a block on black · 2 the ASCII field fades in (and never moves
 // or restarts after that) · 3 the whoami block glides above the name, the name fades in ·
 // 4 the role types in a block under the name · 5 the intro text fades out, the two-line logo
 // types into the nav · 6 only the U drops in from the top: inside it the same ASCII field,
-// inverted (black on white), with the character · 7 scrolling raises and flattens the U.
+// inverted (black on white), with the character · 7 the U, character and cards scroll away with the page.
+// The page is never locked: scrolling during the intro skips straight to the end state.
 const TYPE_MS = 90;       // ms per typed character (plus up to 50ms jitter)
 const LOGO_MS = 45;       // ms per logo character
 const ASCII_DIM = 0.35;   // opacity of the dark ASCII field, so text on top stays readable
-const SCROLL_SPAN = 1.1;   // screens of scroll to close the curtain
 const SCROLL_LAG = 0.12;   // s; smoothing of scroll so wheel steps glide
-const PIN = SCROLL_SPAN;  // screens of scroll where only the U and character move (until the U has closed); then the page scrolls. Keep .spacer in globals.css = 100dvh + PIN screens
-const easeIO = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const narrow = () => innerWidth <= 820;
 
 function Projects({ config, id }: { config: SiteConfig; id: string }) {
@@ -76,11 +75,11 @@ export default function Home({ config }: { config: SiteConfig }) {
   const aspect = useRef(0.9);
   const layoutRef = useRef<() => void>(() => {});
 
-  // Character stands in the U: bottom on the U floor, as wide as the opening allows.
+  // Character sits at the U floor like at a desk: the laptop reaches a little past the floor (his 12 Dec screenshot).
   const layout = useCallback(() => {
     const W = innerWidth, H = innerHeight, m = narrow() ? NARROW : WIDE;
-    const ch = Math.min(H * (m.y3 - 0.16), (W * (m.b - m.a) * 0.95) / aspect.current);
-    Object.assign(r.character.current!.style, { height: `${ch}px`, width: `${ch * aspect.current}px`, top: `${H * m.y3 - ch}px` });
+    const ch = Math.min(H * 0.62, (W * (m.b - m.a) * 0.86) / aspect.current);
+    Object.assign(r.character.current!.style, { height: `${ch}px`, width: `${ch * aspect.current}px`, top: `${H * (m.y3 + 0.045) - ch}px` });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   layoutRef.current = layout;
 
@@ -91,24 +90,24 @@ export default function Home({ config }: { config: SiteConfig }) {
 
   useEffect(() => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let alive = true, raf = 0, curtainIn = false, prog = 0, goal = 0, sy = 0, last = performance.now(), dirty = true, tracked = false;
+    let alive = true, skipped = false, raf = 0, curtainIn = false, goal = 0, sy = 0, last = performance.now(), dirty = true, tracked = false;
     const drop = { d: 0 };   // 0 = U above the screen, 1 = U in place
 
-    // The U is a clip on the inside layer; nothing else moves, so the ASCII underneath never shifts.
+    // The U is a clip on the inside layer that moves with the page; the ASCII field underneath stays fixed.
     const drawCurtain = () => {
-      const W = innerWidth, H = innerHeight, e = easeIO(prog), lift = (1 - drop.d) * H;
+      const W = innerWidth, H = innerHeight, m = narrow() ? NARROW : WIDE, lift = (1 - drop.d) * H;
       const top = r.ghost.current!.offsetTop; // read layout before any style write this frame
-      r.inside.current!.style.clipPath = e >= 0.998 ? 'path("M0 0Z")'
-        : `path("${holePath(W, H, closedShape(narrow() ? NARROW : WIDE, e), -lift)}")`;
-      // First PIN screens: cards stay, only the U and character rise. Then the cards scroll up with the page
-      // (no fade) and the tool strips follow right below them.
-      for (const el of [r.hero.current, r.proj.current]) if (el) el.style.translate = `0 ${-Math.max(0, sy - PIN * H)}px`;
-      // The page below is fixed and moved by the same smoothed scroll, so cards and strips never drift apart.
+      const dy = -lift - sy, gone = m.y3 * H + dy <= 0; // gone: the U is above the screen
+      r.inside.current!.style.clipPath = gone ? 'path("M0 0Z")' : `path("${holePath(W, H, m, dy)}")`;
+      // lib/ascii.ts skips drawing the inverted field while it cannot be seen
+      if (gone) r.light.current!.dataset.off = ''; else delete r.light.current!.dataset.off;
+      // Hero cards, the U, the character and the page below all move by the same smoothed scroll, so nothing drifts apart.
+      for (const el of [r.hero.current, r.proj.current]) if (el) el.style.translate = `0 ${-sy}px`;
       r.after.current!.style.transform = `translate3d(0, ${top - sy}px, 0)`;
-      r.character.current!.style.translate = `-50% ${-e * H * 0.35 - lift}px`;
+      r.character.current!.style.translate = `-50% ${dy}px`;
     };
     const goalFromScroll = () => scrollY; // raw scroll in px; sy follows it smoothly
-    const onScroll = () => { goal = goalFromScroll(); dirty = true; };
+    const onScroll = () => { goal = goalFromScroll(); dirty = true; if (!curtainIn && scrollY > 0) skip(); };
     const onResize = () => { layoutRef.current(); dirty = true; };
 
     // One loop for the U: follows scroll through a low-pass filter so wheel steps glide.
@@ -117,16 +116,16 @@ export default function Home({ config }: { config: SiteConfig }) {
       if (curtainIn) {
         const next = reduce ? goal : sy + (goal - sy) * (1 - Math.exp(-dt / SCROLL_LAG));
         const settled = Math.abs(goal - next) < 0.3 ? goal : next;
-        if (settled !== sy) { sy = settled; prog = Math.min(1, Math.max(0, sy / (innerHeight * SCROLL_SPAN))); dirty = true; }
-        // Head stops following once the U has mostly closed over it.
-        const track = prog < 0.6;
+        if (settled !== sy) { sy = settled; dirty = true; }
+        // Head stops following once it has scrolled half a screen up.
+        const track = sy < innerHeight * 0.5;
         if (track !== tracked) { tracked = track; setTracking(track); } // React state only on change, not every frame
       }
       if (dirty) { drawCurtain(); dirty = false; }
       raf = requestAnimationFrame(loop);
     };
 
-    const unlock = () => { curtainIn = true; document.body.classList.remove('locked'); goal = goalFromScroll(); dirty = true; };
+    const unlock = () => { curtainIn = true; goal = goalFromScroll(); dirty = true; };
     const who = r.who.current!, role = r.role.current!, name = r.name.current!;
     const txt = (el: HTMLElement) => el.querySelector<HTMLElement>('.txt')!;
     const caret = (el: HTMLElement) => el.querySelector<HTMLElement>('.caret')!;
@@ -146,7 +145,8 @@ export default function Home({ config }: { config: SiteConfig }) {
     // Every pause throws once this effect is torn down (React dev mounts effects twice),
     // so a stale intro can never keep animating alongside the live one.
     const STOP = Symbol('stop');
-    const guard = async (p: Promise<unknown>) => { await p; if (!alive) throw STOP; };
+    const guard = async (p: Promise<unknown>) => { await p; if (!alive || skipped) throw STOP; };
+    const skip = () => { if (!skipped) { skipped = true; endState(); } };
     const pause = (ms: number) => guard(wait(ms));
     const play$ = (t: Parameters<typeof animate>[0], p: Parameters<typeof animate>[1]) => guard(run(t, p));
     const type = async (el: HTMLElement, text: string) => {
@@ -155,6 +155,7 @@ export default function Home({ config }: { config: SiteConfig }) {
     };
 
     async function play() {
+      history.scrollRestoration = 'manual'; // a reload starts at the intro, not mid-page
       scrollTo(0, 0);
       layoutRef.current();
       if (reduce) return endState();
@@ -202,14 +203,16 @@ export default function Home({ config }: { config: SiteConfig }) {
       unlock();
     }
 
-    // #contact sits inside the fixed .after, so the browser can't jump to it: scroll to where it lands instead.
-    const toContact = (e: MouseEvent) => {
-      if (!(e.target as Element).closest?.('a[href="#contact"]')) return;
+    // Sections sit inside the fixed .after, so the browser can't jump to them: scroll to where they land instead.
+    const toSection = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.('a[href^="#"]');
+      if (!a || e.defaultPrevented) return;
+      const t = sectionTop(a.getAttribute('href')!.slice(1) || 'top');
+      if (t === null) return;
       e.preventDefault();
-      const c = document.getElementById('contact')?.closest<HTMLElement>('.cf');
-      if (c) scrollTo({ top: r.ghost.current!.offsetTop + c.offsetTop });
+      scrollTo({ top: t });
     };
-    document.addEventListener('click', toContact);
+    document.addEventListener('click', toSection);
     const ro = new ResizeObserver(() => { r.ghost.current!.style.height = `${r.after.current!.offsetHeight}px`; dirty = true; });
     ro.observe(r.after.current!);
     addEventListener('scroll', onScroll, { passive: true });
@@ -217,7 +220,7 @@ export default function Home({ config }: { config: SiteConfig }) {
     raf = requestAnimationFrame(loop);
     play().catch((e) => { if (e !== STOP) throw e; });
     return () => {
-      alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('click', toContact);
+      alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('click', toSection);
       removeEventListener('scroll', onScroll); removeEventListener('resize', onResize);
     };
   }, [config.site.prompt]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -230,9 +233,12 @@ export default function Home({ config }: { config: SiteConfig }) {
         <canvas className="ascii dark" ref={r.dark} />
       </div>
 
-      {/* Inside the U: the same field in black on white, and the character. Clipped to the U shape. */}
+      {/* Inside the U: the same field in black on white, clipped to the U shape. */}
       <div className="inside" ref={r.inside}>
         <canvas className="ascii light" ref={r.light} aria-hidden="true" />
+      </div>
+      {/* The character sits over the clip, so his laptop can reach past the U floor. */}
+      <div className="charlayer">
         <Character ref={r.character} folder={character.folder} tracking={tracking} onReady={onCharacterReady} />
       </div>
 
@@ -268,14 +274,12 @@ export default function Home({ config }: { config: SiteConfig }) {
             </span>
           ))}
         </a>
-        <div className="links" ref={r.links}>
-          {nav.map((l) => <a key={l.label} href={l.href}>{l.label}</a>)}
-        </div>
       </nav>
+      <div className="tabs" ref={r.links}><TabBar items={nav} /></div>
 
       <div className="spacer" aria-hidden="true" />
-      {/* Holds the page's scroll height and the #work anchor; .after itself is fixed and moved in drawCurtain. */}
-      <div className="after-ghost" id="work" ref={r.ghost} />
+      {/* Holds the page's scroll height; .after itself is fixed and moved in drawCurtain. */}
+      <div className="after-ghost" ref={r.ghost} />
       <main className="after" ref={r.after}>
         <div className="mob">
           <h2><Headline text={hero.headline} /></h2>

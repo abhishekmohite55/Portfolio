@@ -5,18 +5,21 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
  * Head-tracking character: the same renderer and motion as site/src/components/CharacterHero.tsx
  * (PixiJS on the GPU, damped spring, cross-fade near the midpoint, idle blinks),
  * using the same sheets (site/public/assets/hero-sheet-0..2.webp, copied to public/character).
- * The docking and typing clip are left out: here the curtain closes over the character instead.
+ * The docking clip is left out. When the mouse is still, he types: the stale.mp4 loop (F:\Portfolio\assets),
+ * cut out from its white background and lined up with these frames (meta.json idle; sheets stale-sheet-0..1.webp).
  *
  * Look clip frame layout. The clip is one full circle of the head:
  *   0–5 centre · 6–14 blink · 15–47 right then up-right · 48–79 up · 80–95 up-left
  *   96–135 left · 136–145 down-left · 146–175 down at the laptop · 176–187 down-right
  *   188–215 right again · 216–224 blink · 225–239 back to centre
  */
-type Meta = { perSheet: number; cols: number; w: number; h: number; pad: number; fps: number; sheets: string[] };
+type Meta = { perSheet: number; cols: number; w: number; h: number; pad: number; fps: number; sheets: string[];
+  idle?: { sheets: string[]; count: number; fps: number; start: number } }; // start: the loop frame closest to the centre pose
 
 const CFG = {
   spring: { stiffness: 42, damping: 13 },   // ≈ critically damped: no overshoot, no crawl
   idleMs: 2500,                              // ms of mouse stillness before returning to centre
+  workMs: 2900,                              // ms of mouse stillness before he starts typing (the loop fades in)
   idleBlinkDelay: [3200, 6800] as const,
   deadZone: 0.18,                            // cursor this close to the face (normalised) → look at viewer
 };
@@ -53,7 +56,7 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
     let pose = 0, vel = 0, target = 0;
     let blink: { t: number } | null = null;
     let blinkTimer: ReturnType<typeof setTimeout> | undefined, idleTimer: ReturnType<typeof setTimeout> | undefined;
-    let ready = false;
+    let ready = false, lastMove = performance.now(), fade = 0, workT = 0; // fade: 0 looking, 1 typing
 
     function nearest(...ps: number[]) {
       let best = 0, bestD = Infinity;
@@ -67,7 +70,7 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
       if (!ready || reducedMotion.matches || disposed) return;
       const [a, b] = CFG.idleBlinkDelay;
       blinkTimer = setTimeout(() => {
-        if (!document.hidden && pose === 0 && target === 0 && trackRef.current) blink = { t: 0 }; else scheduleBlink();
+        if (!document.hidden && pose === 0 && target === 0 && fade === 0 && trackRef.current) blink = { t: 0 }; else scheduleBlink();
       }, a + Math.random() * (b - a));
     }
 
@@ -86,6 +89,7 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
 
     const onMove = (e: PointerEvent) => {
       if (!trackRef.current) return;
+      lastMove = performance.now();
       if (blink) blink = null;
       target = targetFromPointer(e.clientX, e.clientY);
       clearTimeout(idleTimer);
@@ -119,20 +123,28 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
       catch (err) { console.warn('[character] sheet load failed:', err); return; }
       if (disposed) return;
 
-      const frames: InstanceType<typeof PIXI.Texture>[] = [];
-      const frameTexture = (i: number) => {
-        if (!frames[i]) {
-          const { w, h, pad, perSheet, cols } = meta, k = i % perSheet;
-          frames[i] = new PIXI.Texture({
-            source: tex[Math.floor(i / perSheet)].source,
-            frame: new PIXI.Rectangle((k % cols) * (w + 2 * pad) + pad, Math.floor(k / cols) * (h + 2 * pad) + pad, w, h),
-          });
-        }
-        return frames[i];
+      // Frame i of a set of sheets (same grid for the look clip and the typing loop).
+      const cut = (sheets: InstanceType<typeof PIXI.Texture>[], i: number) => {
+        const { w, h, pad, perSheet, cols } = meta, k = i % perSheet;
+        return new PIXI.Texture({
+          source: sheets[Math.floor(i / perSheet)].source,
+          frame: new PIXI.Rectangle((k % cols) * (w + 2 * pad) + pad, Math.floor(k / cols) * (h + 2 * pad) + pad, w, h),
+        });
       };
+      const frames: InstanceType<typeof PIXI.Texture>[] = [];
+      const frameTexture = (i: number) => (frames[i] ??= cut(tex, i));
       const lookA = new PIXI.Sprite(frameTexture(0)), lookB = new PIXI.Sprite(frameTexture(0));
       lookB.visible = false;
-      app.stage.addChild(lookA, lookB);
+      const look = new PIXI.Container(), work = new PIXI.Sprite();
+      look.addChild(lookA, lookB);
+      work.visible = false;
+      app.stage.addChild(look, work);
+      // The typing loop loads after the look clip, so it never delays the first frame.
+      let workFrames: InstanceType<typeof PIXI.Texture>[] = [];
+      const idle = meta.idle;
+      if (idle) Promise.all(idle.sheets.map((s) => PIXI.Assets.load<InstanceType<typeof PIXI.Texture>>(`${folder}/${s}`)))
+        .then((t) => { if (!disposed) workFrames = range(0, idle.count - 1).map((i) => cut(t, i)); })
+        .catch((err) => console.warn('[character] typing loop failed to load:', err));
       onReady?.(meta.w / meta.h);
       ready = true;
       scheduleBlink();
@@ -152,9 +164,18 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
             if (target === Math.round(target)) pose = target = 0; // drop whole laps
           }
         }
-        // draw: both sprites fill the canvas
+        // draw: all sprites fill the canvas
         const W = app.screen.width, H = app.screen.height;
-        for (const s of [lookA, lookB]) { s.x = 0; s.y = 0; s.width = W; s.height = H; }
+        for (const s of [lookA, lookB, work]) { s.x = 0; s.y = 0; s.width = W; s.height = H; }
+        // Typing: once the mouse has been still a while and he faces the viewer, the loop fades in (0.3 s);
+        // any mouse move fades it out (0.2 s) while the head turns.
+        const typing = idle && workFrames.length && trackRef.current && !reducedMotion.matches && !blink
+          && pose === 0 && target === 0 && performance.now() - lastMove > CFG.workMs;
+        fade = clamp(fade + (typing ? dt / 0.3 : -dt / 0.2), 0, 1);
+        if (fade === 0) workT = idle?.start ?? 0; else workT += dt * idle!.fps;
+        work.visible = fade > 0;
+        if (work.visible) { work.texture = workFrames[Math.floor(workT) % workFrames.length]; work.alpha = fade; }
+        look.alpha = 1 - fade;
         if (blink) {
           lookA.texture = frameTexture(BLINK[clamp(Math.floor(blink.t), 0, BLINK.length - 1)]);
           lookB.visible = false;

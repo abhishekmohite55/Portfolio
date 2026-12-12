@@ -36,10 +36,11 @@ export function runAscii(canvases: HTMLCanvasElement[]): () => void {
   };
 
   const draw = () => {
-    cursor.x += (cursor.tx - cursor.x) * 0.12;
-    cursor.y += (cursor.ty - cursor.y) * 0.12;
+    cursor.x += (cursor.tx - cursor.x) * 0.23; // 0.12 per frame at 60 fps, kept the same at 30 fps
+    cursor.y += (cursor.ty - cursor.y) * 0.23;
     const r2 = CURSOR_R * CURSOR_R;
-    for (const l of layers) { l.ctx.clearRect(0, 0, w, h); l.ctx.fillStyle = l.ink; }
+    const on = layers.filter((l) => !('off' in l.c.dataset)); // data-off: hidden (Home.tsx sets it on the inverted field once the U is off screen)
+    for (const l of on) { l.ctx.clearRect(0, 0, w, h); l.ctx.fillStyle = l.ink; }
     for (let gy = 0; gy < rows; gy++) {
       for (let gx = 0; gx < cols; gx++) {
         let lum = Math.pow(noise(gx * 0.35 + t * 0.22, gy * 0.35, t), 1.7);
@@ -48,13 +49,19 @@ export function runAscii(canvases: HTMLCanvasElement[]): () => void {
         if (d2 < r2 * 4) lum = Math.min(1, lum + Math.exp(-d2 / r2) * 0.7);
         const ch = RAMP[Math.floor(lum * (RAMP.length - 1))];
         if (ch === ' ') continue;
-        for (const l of layers) { l.ctx.globalAlpha = 0.25 + lum * 0.75; l.ctx.fillText(ch, px, py); }
+        for (const l of on) { l.ctx.globalAlpha = 0.25 + lum * 0.75; l.ctx.fillText(ch, px, py); }
       }
     }
-    for (const l of layers) l.ctx.globalAlpha = 1;
+    for (const l of on) l.ctx.globalAlpha = 1;
   };
 
-  const loop = () => { t += 0.028; draw(); raf = requestAnimationFrame(loop); };
+  // 30 fps (owner, 12 Dec: revert to every frame if it feels less smooth). t steps twice as far per draw, so the speed is unchanged.
+  let last = 0;
+  const loop = (now: number) => {
+    raf = requestAnimationFrame(loop);
+    if (now - last < 32) return;
+    last = now; t += 0.056; draw();
+  };
   const onResize = () => { clearTimeout(timer); timer = setTimeout(() => { resize(); if (reduced) draw(); }, 150); };
   const onMove = (e: PointerEvent) => { cursor.tx = e.clientX; cursor.ty = e.clientY; };
   const onLeave = () => { cursor.tx = cursor.ty = -1e4; };
