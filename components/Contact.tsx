@@ -137,7 +137,8 @@ export default function Contact({ config }: { config: SiteConfig }) {
         </div>
       </section>
 
-      {/* Footer: a code editor's status bar. */}
+      {/* Footer: a code editor's status bar. In the horizontal scroll it slides up last, below the pinned Contact
+          (owner, 12 Dec: "only the footer comes normal from bottom"). */}
       <footer className="cf-foot">
         {footer.items.map((t) => <span key={t}>{t}</span>)}
         <span><i className="cf-dot" aria-hidden="true" />{footer.status}</span>

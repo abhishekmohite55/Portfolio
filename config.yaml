@@ -48,6 +48,7 @@ character:
 # Sizes on the landing and the page below.
 layout:
   scale: 0.88 # 1 = original size. Shrinks text, buttons and cards (not the strips, nav or character)
+  size: 0.9 # the whole page, on top of scale: nav, headings, strips, cards (owner, 12 Dec: "like the browser at 90%"). 1 = off
   backdrop_width: 0.30 # width of the white U as a share of the screen width (was 0.346)
   ascii_dark: 0.22 # opacity of the ASCII field on black (was 0.35)
   ascii_light: 0.25 # opacity of the ASCII field inside the white U (was 0.35)
@@ -104,7 +105,8 @@ projects:
       href: "#projects"
 
 # Tool strips (stage 2). Each strip is a glass band that runs from its label to the right edge.
-# place: the section the strip sits under: landing, projects, skills or code (owner, 12 Dec: one strip under each of the first 4 sections).
+# place: the section the strip sits under: landing, projects, skills, code or certs (owner, 12 Dec: one strip under each of the first 4 sections;
+# 12 Dec evening: a Certs strip with the popular AWS services and the AWS AI services from his 2 certifications; Contact has none).
 # direction: left or right. speed: pixels per second.
 # logo: a file in public/logos (without .svg). Colours are baked into each file; edit the file to change one.
 # Logo sources: Simple Icons (CC0), Devicon (MIT; Zustand, Framer Motion, Playwright),
@@ -193,6 +195,37 @@ tools:
       - { name: "Framer Motion", logo: framer-motion }
       - { name: "three.js", logo: three-js }
       - { name: "Playwright", logo: playwright }
+  - label: AWS services
+    place: certs
+    direction: left
+    speed: 34
+    items:
+      - { name: "Amazon EC2", logo: ec2 }
+      - { name: "Amazon S3", logo: s3 }
+      - { name: "AWS Lambda", logo: lambda }
+      - { name: "Amazon RDS", logo: rds }
+      - { name: "Amazon DynamoDB", logo: dynamodb }
+      - { name: "Amazon VPC", logo: vpc }
+      - { name: "AWS IAM", logo: iam }
+      - { name: "Amazon CloudFront", logo: cloudfront }
+      - { name: "Amazon Route 53", logo: route53 }
+      - { name: "Amazon API Gateway", logo: api-gateway }
+      - { name: "Amazon CloudWatch", logo: cloudwatch }
+      - { name: "AWS CloudFormation", logo: cloudformation }
+      - { name: "Amazon SQS", logo: sqs }
+      - { name: "Amazon SNS", logo: sns }
+      - { name: "Amazon Bedrock", logo: bedrock }
+      - { name: "Amazon SageMaker AI", logo: sagemaker }
+      - { name: "Amazon Q", logo: amazon-q }
+      - { name: "Amazon Rekognition", logo: rekognition }
+      - { name: "Amazon Comprehend", logo: comprehend }
+      - { name: "Amazon Textract", logo: textract }
+      - { name: "Amazon Polly", logo: polly }
+      - { name: "Amazon Transcribe", logo: transcribe }
+      - { name: "Amazon Translate", logo: translate }
+      - { name: "Amazon Lex", logo: lex }
+      - { name: "Amazon Kendra", logo: kendra }
+      - { name: "Amazon Personalize", logo: personalize }
 
 # Projects section (stage 3): one sideways row of ReadingMorphCards, then a band of numbers.
 # Words in *stars* in the heading go italic. Screenshots live in public/projects (1905 x 905, webp).
@@ -214,7 +247,10 @@ work:
         - { name: Streamlit, role: Interface }
       shots: [pixsift-1.webp, pixsift-2.webp, pixsift-3.webp, pixsift-4.webp]
       links:
-        - { label: View on GitHub, href: "https://github.com/abhishekmohite55/PixSift" }
+        - {
+            label: View on GitHub,
+            href: "https://github.com/abhishekmohite55/PixSift",
+          }
       back:
         what: Years of photos fill up with copies and near-copies. PixSift finds them on your own computer and helps you clear them safely.
         points:
@@ -242,7 +278,10 @@ work:
         - { name: AWS, role: Hosting }
       shots: [carlens-1.webp, carlens-2.webp, carlens-3.webp]
       links:
-        - { label: Open live app, href: "https://d12akaiorrfbtx.cloudfront.net" }
+        - {
+            label: Open live app,
+            href: "https://d12akaiorrfbtx.cloudfront.net",
+          }
         - { label: GitHub, href: "https://github.com/abhishekmohite55/CarLens" }
       back:
         what: Pricing a used car fairly means checking damage, tyres, the odometer and market listings by hand. CarLens does it from one video.
@@ -272,7 +311,10 @@ work:
         - { name: ELK.js, role: Layout }
       shots: [glideit-1.webp]
       links:
-        - { label: View on GitHub, href: "https://github.com/abhishekmohite55/GlideIt" }
+        - {
+            label: View on GitHub,
+            href: "https://github.com/abhishekmohite55/GlideIt",
+          }
       back:
         what: After a few months nobody remembers what calls what in a codebase. GlideIt draws the map for you.
         points:
@@ -299,7 +341,10 @@ work:
       shots: [recomp-1.webp, recomp-2.webp, recomp-3.webp]
       links:
         - { label: Open live app, href: "https://recomp-app-seven.vercel.app" }
-        - { label: GitHub, href: "https://github.com/abhishekmohite55/recomp-app" }
+        - {
+            label: GitHub,
+            href: "https://github.com/abhishekmohite55/recomp-app",
+          }
       back:
         what: Body scans are full of numbers that are hard to compare over time. Recomp turns them into clear progress against a target.
         points:
@@ -323,7 +368,10 @@ work:
         - { name: Flask, role: API }
       shots: []
       links:
-        - { label: View on GitHub, href: "https://github.com/abhishekmohite55/AI-Powered-Video-And-Image-Processing" }
+        - {
+            label: View on GitHub,
+            href: "https://github.com/abhishekmohite55/AI-Powered-Video-And-Image-Processing",
+          }
       back:
         what: Online exams are easy to cheat in when nobody is watching. This system watches the webcam and raises alerts.
         points:
@@ -350,7 +398,10 @@ work:
         - { name: Pygame, role: Alarm }
       shots: []
       links:
-        - { label: View on GitHub, href: "https://github.com/abhishekmohite55/Driver--Drowsiness-Detection-System" }
+        - {
+            label: View on GitHub,
+            href: "https://github.com/abhishekmohite55/Driver--Drowsiness-Detection-System",
+          }
       back:
         what: Tired drivers cause accidents. This app notices closing eyes and wakes the driver up.
         points:
@@ -372,7 +423,17 @@ work:
     - { value: "2", label: Apps live on the web }
     - skills:
         Languages: [Python, JavaScript, TypeScript, SQL, PL/SQL]
-        Frameworks: [FastAPI, Flask, React, Vite, Tailwind CSS, React Flow, LangGraph, LangChain]
+        Frameworks:
+          [
+            FastAPI,
+            Flask,
+            React,
+            Vite,
+            Tailwind CSS,
+            React Flow,
+            LangGraph,
+            LangChain,
+          ]
         DevOps and cloud: [Docker, GitHub Actions, AWS, nginx, Vercel]
     - { value: "2", label: AWS certifications }
 
@@ -394,17 +455,23 @@ skills:
         - { name: "Gemini", role: "Vision" }
         - { name: "Tavily", role: "Web search" }
       projects:
-        - { name: CarLens, how: "Gemini locates items in the video, AI checks damage, tyres, km and model, Tavily searches prices; OpenRouter fallbacks keep it running." }
+        - {
+            name: CarLens,
+            how: "Gemini locates items in the video, AI checks damage, tyres, km and model, Tavily searches prices; OpenRouter fallbacks keep it running.",
+          }
     - title: Semantic search
       stat: "25 / 25"
       unit: queries
-      proof: "Text search like \"photos of ...\" put the right photo in the top 5 every time, with CLIP embeddings stored in pgvector."
+      proof: 'Text search like "photos of ..." put the right photo in the top 5 every time, with CLIP embeddings stored in pgvector.'
       tools:
         - { name: "CLIP", role: "Embeddings" }
         - { name: "pgvector", role: "Vectors" }
         - { name: "PyTorch", role: "GPU" }
       projects:
-        - { name: PixSift, how: "CLIP finds AI-similar photos and powers text search. 33.7 images/s end to end on a GTX 1050 Ti." }
+        - {
+            name: PixSift,
+            how: "CLIP finds AI-similar photos and powers text search. 33.7 images/s end to end on a GTX 1050 Ti.",
+          }
     - title: Computer vision
       stat: "3"
       unit: projects
@@ -414,9 +481,18 @@ skills:
         - { name: "YOLOv3", role: "Objects" }
         - { name: "dlib", role: "Landmarks" }
       projects:
-        - { name: AI Proctoring, how: "Face recognition, gaze and head pose, YOLOv3 banned objects, spoof and mouth checks; Flask API and live dashboard." }
-        - { name: Driver Drowsiness, how: "Haar cascade finds the eyes, a CNN says open or closed, an alarm fires when the score passes 15." }
-        - { name: CarLens, how: "OpenCV picks the sharpest frames from the walkaround video." }
+        - {
+            name: AI Proctoring,
+            how: "Face recognition, gaze and head pose, YOLOv3 banned objects, spoof and mouth checks; Flask API and live dashboard.",
+          }
+        - {
+            name: Driver Drowsiness,
+            how: "Haar cascade finds the eyes, a CNN says open or closed, an alarm fires when the score passes 15.",
+          }
+        - {
+            name: CarLens,
+            how: "OpenCV picks the sharpest frames from the walkaround video.",
+          }
     - title: Training own models
       stat: "101,656"
       unit: images
@@ -426,8 +502,14 @@ skills:
         - { name: "TensorFlow", role: "Training" }
         - { name: "OpenCV", role: "Eye crops" }
       projects:
-        - { name: AI Proctoring, how: "Own Keras head-pose CNN, 101,656 training images, tested on BIWI." }
-        - { name: Driver Drowsiness, how: "Keras CNN for open and closed eyes. College project, team of 5; I designed and built the full system." }
+        - {
+            name: AI Proctoring,
+            how: "Own Keras head-pose CNN, 101,656 training images, tested on BIWI.",
+          }
+        - {
+            name: Driver Drowsiness,
+            how: "Keras CNN for open and closed eyes. College project, team of 5; I designed and built the full system.",
+          }
     - title: Data at scale
       stat: "~15 s"
       unit: re-scan
@@ -437,7 +519,10 @@ skills:
         - { name: "pHash", role: "Near" }
         - { name: "CLIP", role: "AI-similar" }
       projects:
-        - { name: PixSift, how: "Exact copies by SHA-256, near copies by pHash, AI-similar by CLIP. Never deletes: quarantine with one-click restore." }
+        - {
+            name: PixSift,
+            how: "Exact copies by SHA-256, near copies by pHash, AI-similar by CLIP. Never deletes: quarantine with one-click restore.",
+          }
     - title: Shipping and testing
       stat: "222"
       unit: tests
@@ -447,7 +532,10 @@ skills:
         - { name: "AWS", role: "Deploy" }
         - { name: "pytest", role: "Tests" }
       projects:
-        - { name: CarLens, how: "Docker, nginx and AWS deploy with automatic rollback; 222 tests." }
+        - {
+            name: CarLens,
+            how: "Docker, nginx and AWS deploy with automatic rollback; 222 tests.",
+          }
         - { name: GlideIt, how: "38 tests, run on Python 3.9 to 3.12." }
     - title: Developer tooling
       stat: "20"
@@ -458,7 +546,10 @@ skills:
         - { name: "React Flow", role: "Graph" }
         - { name: "ELK.js", role: "Layout" }
       projects:
-        - { name: GlideIt, how: "Tree-sitter parses the code, React Flow and ELK.js lay out the graph; code flow, API routes and JSX views; works fully offline." }
+        - {
+            name: GlideIt,
+            how: "Tree-sitter parses the code, React Flow and ELK.js lay out the graph; code flow, API routes and JSX views; works fully offline.",
+          }
     - title: Full-stack apps
       stat: "20+"
       unit: values parsed
@@ -468,8 +559,14 @@ skills:
         - { name: "FastAPI", role: "API" }
         - { name: "Firebase", role: "Data" }
       projects:
-        - { name: Recomp Protocol, how: "React, Vite and Firebase; InBody parser, FFMI targets, 8-metric comparison, workout and diet planner. Live on Vercel." }
-        - { name: CarLens, how: "React, Vite and TypeScript admin app on FastAPI with Postgres and Alembic." }
+        - {
+            name: Recomp Protocol,
+            how: "React, Vite and Firebase; InBody parser, FFMI targets, 8-metric comparison, workout and diet planner. Live on Vercel.",
+          }
+        - {
+            name: CarLens,
+            how: "React, Vite and TypeScript admin app on FastAPI with Postgres and Alembic.",
+          }
 
 # Stage 4: the Code snapshot section, a Linux terminal (from code-snapshot-terminal-demo.html).
 # It types `neofetch` once when it comes on screen, then the prompt stays live: visitors type help, whoami, projects, ...
@@ -636,8 +733,16 @@ contact:
   eyebrow: "~ contact"
   heading: "Get in *touch.*"
   links:
-    - { kind: email, value: abhishekmohite55@gmail.com, href: "mailto:abhishekmohite55@gmail.com" }
-    - { kind: linkedin, value: abhishekmohite9309, href: "https://www.linkedin.com/in/abhishekmohite9309" }
+    - {
+        kind: email,
+        value: abhishekmohite55@gmail.com,
+        href: "mailto:abhishekmohite55@gmail.com",
+      }
+    - {
+        kind: linkedin,
+        value: abhishekmohite9309,
+        href: "https://www.linkedin.com/in/abhishekmohite9309",
+      }
     - { kind: phone, value: "+91 9022325597", href: "tel:+919022325597" }
 
 footer:

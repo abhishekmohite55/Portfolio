@@ -19,7 +19,7 @@
 .tm-wbtn{margin-left:auto;display:flex;gap:8px}
 .tm-wbtn i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.1);color:var(--muted);font:400 11px/1 var(--font-code);font-style:normal}
 .tm-wbtn i:last-child{background:rgba(255,255,255,.2);color:var(--ink)}
-.tm-body{height:clamp(260px,calc((100dvh - 330px) / var(--scale,1)),520px);overflow-y:auto;padding:18px 20px 22px;font-size:14px;line-height:1.6;color:var(--muted);cursor:text;scrollbar-width:none}
+.tm-body{height:clamp(260px,calc((100dvh - 330px) / (var(--scale,1) * var(--ui,1))),520px);overflow-y:auto;padding:18px 20px 22px;font-size:14px;line-height:1.6;color:var(--muted);cursor:text;scrollbar-width:none}
 .tm-body::-webkit-scrollbar,.tm-vscroll::-webkit-scrollbar{display:none}
 .tm-body [hidden]{display:none}
 .tm-ln{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.6em}

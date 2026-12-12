@@ -1,7 +1,7 @@
 /* Stage 7: Contact and footer (from contact-footer-demo.html), the last screen of the page.
    Heading to footer fit one screen: the calendar is a square sized from the screen height.
    Every class starts with cf- (the section is .contact) so nothing clashes. */
-.after:has(> .cf){padding-bottom:0}
+.after:has(.cf){padding-bottom:0}
 .cf{--line:rgba(255,255,255,.14);--fill:rgba(255,255,255,.06);--pad:clamp(18px,2.6vh,30px);--padx:clamp(24px,2.8vw,48px);--cal:clamp(240px,calc(100svh - 472px),420px);
   min-height:100svh;display:flex;flex-direction:column;margin:0 calc(-1 * clamp(20px,6vw,96px))}
 /* Heading on the left gutter like every other section; only the card is centred. */
