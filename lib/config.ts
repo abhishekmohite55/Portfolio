@@ -36,7 +36,7 @@ export type SiteConfig = {
   fonts: { sans: string; text: string; serif: string; mono: string };
   aurora: { duration: number; intensity: number };
   character: { folder: string; height: number; follow: number; wake_px: number };
-  layout: { scale: number; size: number; backdrop_width: number; ascii_dark: number; ascii_light: number; hover_delay_ms: number };
+  layout: { scale: number; size: number; backdrop_width: number; ascii?: boolean; tilt?: number; ascii_dark: number; ascii_light: number; hover_delay_ms: number };
   hero: { badge: string; headline: string; text: string; buttons: Button[] };
   nav: NavItem[];
   statuses: Record<string, Status>;

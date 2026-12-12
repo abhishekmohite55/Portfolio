@@ -21,6 +21,8 @@ h1,h2{font-family:var(--font-sans)}
 /* no visible scrollbar (owner, 10 Dec); the page still scrolls */
 html{scrollbar-width:none}
 html::-webkit-scrollbar{display:none}
+/* the intro can't be scrolled away (Home.tsx adds this class until the intro ends) */
+html.intro-lock,html.intro-lock body{overflow:hidden;overscroll-behavior:none}
 
 /* stage: everything behind the curtain */
 .stage{position:fixed;inset:0;z-index:0;background:var(--curtain);overflow:hidden}

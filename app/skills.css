@@ -6,7 +6,7 @@
   --glass-fill:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
   --glass-shadow:0 0 0 1.5px rgba(255,255,255,.24),0 12px 40px -8px rgba(0,0,0,.6);--focus:var(--ink);
   margin:0 calc(-1 * var(--gutter))}
-.skl .eyebrow{margin:0 0 18px;font:400 12px var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.skl .eyebrow{margin:0 0 18px;font:400 12px var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)} /* neon lime (owner, 13 Dec) */
 .skl h2{margin:0;font-weight:600;font-size:clamp(34px,3.4vw,58px);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
 .skl h2 em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em;text-transform:none;margin-left:.15em}
 .skl p{margin:0;max-width:none}
@@ -17,7 +17,7 @@
 
 /* Flip: both faces share one grid cell, so a card is as tall as its longer face. */
 .sk-flip{flex:none;width:var(--card-w);max-width:calc(100vw - 2 * var(--gutter));scroll-snap-align:start;perspective:1600px;
-  transition:translate .7s cubic-bezier(.23,1,.32,1),transform .5s cubic-bezier(.2,.8,.2,1),filter .6s ease,opacity .6s ease,scale .7s cubic-bezier(.23,1,.32,1)}
+  transition:translate .7s cubic-bezier(.23,1,.32,1),filter .6s ease,opacity .6s ease,scale .7s cubic-bezier(.23,1,.32,1)}
 .sk-turn{display:grid;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.75,.2,1)}
 .sk-flip.flipped .sk-turn{transform:rotateY(180deg)}
 .sk-face{grid-area:1/1;position:relative;display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:22px;color:var(--ink);

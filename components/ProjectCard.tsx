@@ -220,13 +220,13 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
     const A = ghostA.current;
     const B = ghostB.current;
     if (!card || !A || !B) return;
-    const cr = card.getBoundingClientRect();
-    // layout.size zooms the card: screen px are divided back to the card's own px.
-    const z = (card as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
+    // Boxes in the card's own px from offset sizes, which ignore transforms: the layout.size zoom, the .97 scale of a
+    // card that is not hovered (it left a wider gap on the frame's right) and the 3D hover tilt (owner, 13 Dec).
     const r = (el: Element | null): Box => {
-      if (!el) return { x: 0, y: 0, w: 0, h: 0 };
-      const q = el.getBoundingClientRect();
-      return { x: (q.left - cr.left) / z, y: (q.top - cr.top) / z, w: q.width / z, h: q.height / z };
+      if (!(el instanceof HTMLElement)) return { x: 0, y: 0, w: 0, h: 0 };
+      let x = 0, y = 0;
+      for (let e: Element | null = el; e && e !== card; e = (e as HTMLElement).offsetParent) { x += (e as HTMLElement).offsetLeft; y += (e as HTMLElement).offsetTop; }
+      return { x, y, w: el.offsetWidth, h: el.offsetHeight };
     };
     const statsA = Array.from(A.querySelectorAll('.rmc-gs')).map(r);
     const statsB = Array.from(B.querySelectorAll('.rmc-gs')).map(r);
@@ -241,7 +241,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
     });
     geo.current = {
       // At rest the frame overhangs the card by 1px, so no card colour shows at its rounded edge.
-      frame: [{ x: -1, y: -1, w: cr.width / z + 2, h: cr.height / z + 2 }, r(B.querySelector('.rmc-gframe'))],
+      frame: [{ x: -1, y: -1, w: card.offsetWidth + 2, h: card.offsetHeight + 2 }, r(B.querySelector('.rmc-gframe'))],
       title: [r(A.querySelector('.rmc-t')), r(B.querySelector('.rmc-t'))],
       author: [r(A.querySelector('.rmc-a')), r(B.querySelector('.rmc-a'))],
       btn: [r(A.querySelector('.rmc-gbtn')), r(B.querySelector('.rmc-gbtn'))],

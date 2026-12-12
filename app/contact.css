@@ -7,7 +7,7 @@
 /* Heading on the left gutter like every other section; only the card is centred. */
 .contact{flex:1;display:flex;flex-direction:column;justify-content:safe center;padding:88px clamp(20px,6vw,96px) clamp(14px,2.4vh,36px)} /* top clears the fixed nav logo */
 .cf-wrap{width:100%}
-.contact .eyebrow{margin:0 0 clamp(6px,1.2vh,14px);font:400 12px var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.contact .eyebrow{margin:0 0 clamp(6px,1.2vh,14px);font:400 12px var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)} /* neon lime (owner, 13 Dec) */
 .contact h2{margin:0 0 clamp(14px,2.6vh,32px);font-weight:600;font-size:clamp(34px,3.4vw,58px);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
 .contact h2 em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em;text-transform:none;margin-left:.15em}
 .contact p{margin:0;max-width:none}
@@ -20,13 +20,13 @@
   background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,0) 35%,rgba(255,255,255,0) 65%,rgba(255,255,255,.35));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .cf-card h3{margin:0 0 12px;font:600 17px/1.2 var(--font-sans);color:var(--ink)}
-.contact .cf-sub{margin:-8px 0 12px;font-size:12px;line-height:1.5;color:var(--muted)}
+.contact .cf-sub{margin:-8px 0 12px;font-size:14px;line-height:1.5;color:var(--muted)}
 
 /* Top row: the ways to reach him, one line across the card. */
 .cf-ways{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;margin:0;padding:var(--pad) var(--padx);list-style:none;border-bottom:1px solid var(--line)}
 .cf-ways li{flex:1 1 auto}
 .cf-ways a{display:flex;align-items:center;gap:12px;min-height:46px;padding:5px 16px 5px 5px;border-radius:14px;color:var(--ink);text-decoration:none;
-  background:var(--fill);font-size:14px;white-space:nowrap;transition:background .2s}
+  background:var(--fill);font-size:16px;white-space:nowrap;transition:background .2s}
 .cf-ico{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.09)}
 .cf-ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 /* a little wider than tall: more side padding than top and bottom */
@@ -55,7 +55,7 @@
 .cf-card input[aria-invalid=true]{box-shadow:inset 0 0 0 1px #ff6b6b}
 .cf-date{width:var(--cal) !important;margin-top:12px;letter-spacing:.04em}
 .cf-form{flex:1;display:flex;flex-direction:column;gap:8px}
-.cf-form label{display:grid;gap:5px;font-size:12px;color:var(--muted)}
+.cf-form label{display:grid;gap:5px;font-size:14px;color:var(--muted)}
 .cf-form label em{font-style:normal;color:var(--ink)}
 .cf-grow{flex:1;grid-template-rows:auto 1fr}
 .cf-form textarea{min-height:64px;resize:none}
