@@ -71,6 +71,11 @@ const PLACEHOLDER =
       '<text x="952" y="470" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="40" letter-spacing="6" fill="#fff" fill-opacity=".38">SCREENSHOT COMING SOON</text></svg>',
   );
 
+// The GitHub mark (Simple Icons, CC0), drawn in the button's text colour.
+const GitHubMark = () => (
+  <svg className="gh-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.930 0-1.310.465-2.380 1.235-3.220-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.910 1.23 3.220 0 4.610-2.805 5.625-5.475 5.920.42.36.81 1.096.81 2.220 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" /></svg>
+);
+
 const ArrowL = () => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
 );
@@ -87,6 +92,8 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
     : [{ src: PLACEHOLDER, alt: '' }];
   const n = scenes.length;
   const main = p.links[0];
+  // Short button text on every face (owner, 12 Dec): "GitHub" or "Live"; the full label stays for screen readers.
+  const short = (href: string) => (href.includes('github.com') ? <><GitHubMark />GitHub</> : 'Live');
 
   const cardRef = React.useRef<HTMLDivElement>(null);
   const backRef = React.useRef<HTMLDivElement>(null);
@@ -214,10 +221,12 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
     const B = ghostB.current;
     if (!card || !A || !B) return;
     const cr = card.getBoundingClientRect();
+    // layout.size zooms the card: screen px are divided back to the card's own px.
+    const z = (card as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
     const r = (el: Element | null): Box => {
       if (!el) return { x: 0, y: 0, w: 0, h: 0 };
       const q = el.getBoundingClientRect();
-      return { x: q.left - cr.left, y: q.top - cr.top, w: q.width, h: q.height };
+      return { x: (q.left - cr.left) / z, y: (q.top - cr.top) / z, w: q.width / z, h: q.height / z };
     };
     const statsA = Array.from(A.querySelectorAll('.rmc-gs')).map(r);
     const statsB = Array.from(B.querySelectorAll('.rmc-gs')).map(r);
@@ -232,7 +241,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
     });
     geo.current = {
       // At rest the frame overhangs the card by 1px, so no card colour shows at its rounded edge.
-      frame: [{ x: -1, y: -1, w: cr.width + 2, h: cr.height + 2 }, r(B.querySelector('.rmc-gframe'))],
+      frame: [{ x: -1, y: -1, w: cr.width / z + 2, h: cr.height / z + 2 }, r(B.querySelector('.rmc-gframe'))],
       title: [r(A.querySelector('.rmc-t')), r(B.querySelector('.rmc-t'))],
       author: [r(A.querySelector('.rmc-a')), r(B.querySelector('.rmc-a'))],
       btn: [r(A.querySelector('.rmc-gbtn')), r(B.querySelector('.rmc-gbtn'))],
@@ -310,7 +319,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
     setFlipped(on);
     if (!on) setTapped(false);
     // Move focus to the face that is now showing (after React has updated inert).
-    requestAnimationFrame(() => (on ? backRef.current?.querySelector<HTMLElement>('.bk-flip') : cardRef.current)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => (on ? backRef.current?.querySelector<HTMLElement>('.bk-btn') : cardRef.current)?.focus({ preventScroll: true }));
   };
 
   const go = (d: number) => setIndex((i) => i + d);
@@ -390,7 +399,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
                 <span className="rmc-t" style={{ fontSize: 25 }}>{p.name}</span>
                 <span className="rmc-a">{author}</span>
               </div>
-              <span className="rmc-gbtn">{main.label}</span>
+              <span className="rmc-gbtn">{short(main.href)}</span>
             </div>
             <div className="rmc-gstats">
               {stats.map((s, i) => (
@@ -411,7 +420,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
                 <div className="rmc-gstats">
                   {shownStats.map((s, i) => <div key={i} className="rmc-gstat"><span className="rmc-gs">{statBlock(s)}</span></div>)}
                 </div>
-                <span className="rmc-gbtn">{main.label}</span>
+                <span className="rmc-gbtn">{short(main.href)}</span>
               </div>
             </div>
           </div>
@@ -469,11 +478,11 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
             <div key={i} className="rmc-live rmc-div" ref={(el) => { L.dividers[i] = el; }} style={{ width: 1, zIndex: 2 }} aria-hidden="true" />
           ))}
           <div className="rmc-btnshadow" ref={(el) => { L.btnShadow = el; }} aria-hidden="true" />
-          <a className="rmc-btn" ref={(el) => { L.btn = el; }} href={main.href} target="_blank" rel="noopener noreferrer" onPointerUp={stop}>
+          <a className="rmc-btn" ref={(el) => { L.btn = el; }} href={main.href} target="_blank" rel="noopener noreferrer" aria-label={main.label} onPointerUp={stop}>
             <span className="rmc-glass" ref={(el) => { L.glass = el; }} />
             <span className="rmc-solid" ref={(el) => { L.solid = el; }} />
-            <span className="rmc-bl rmc-bl-l" ref={(el) => { L.labelL = el; }}>{main.label}</span>
-            <span className="rmc-bl rmc-bl-d" ref={(el) => { L.labelD = el; }} aria-hidden="true">{main.label}</span>
+            <span className="rmc-bl rmc-bl-l" ref={(el) => { L.labelL = el; }}>{short(main.href)}</span>
+            <span className="rmc-bl rmc-bl-d" ref={(el) => { L.labelD = el; }} aria-hidden="true">{short(main.href)}</span>
           </a>
         </div>
 
@@ -507,10 +516,12 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
             </ul>
           </div>
           <div className="bk-foot">
+            {/* Short labels, bottom right (owner, 12 Dec); a click anywhere else on the back turns it back. */}
             {p.links.map((l, i) => (
-              <a key={l.href} className={`bk-btn${i ? '' : ' main'}`} href={l.href} target="_blank" rel="noopener noreferrer">{l.label}</a>
+              <a key={l.href} className={`bk-btn${i ? '' : ' main'}`} href={l.href} target="_blank" rel="noopener noreferrer" aria-label={l.label}>
+                {short(l.href)}
+              </a>
             ))}
-            <button type="button" className="bk-flip" aria-label="Turn the card back"><ArrowL /><span>Back</span></button>
           </div>
         </div>
       </div>

@@ -26,6 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     '--accent': colors.accent,
     '--accent-soft': colors.accent_soft,
     '--scale': layout.scale,
+    '--ui': layout.size,
     '--bw': layout.backdrop_width,
     '--ascii-light': layout.ascii_light,
     '--hover-delay': `${layout.hover_delay_ms}ms`,

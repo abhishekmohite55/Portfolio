@@ -12,6 +12,8 @@ import Work from './Work';
 import Certs from './Certs';
 import Skills from './Skills';
 import Contact from './Contact';
+import { at, hzTops, jump, jumpTo, LAG, nearest, STEP, type Seg } from '@/lib/hscroll';
+import { countUp } from '@/lib/count';
 import TabBar, { sectionTop } from './TabBar';
 
 // Flow: 1 `>whoami` types in a block on black · 2 the ASCII field fades in (and never moves
@@ -20,10 +22,15 @@ import TabBar, { sectionTop } from './TabBar';
 // types into the nav · 6 only the U drops in from the top: inside it the same ASCII field,
 // inverted (black on white), with the character · 7 the U, character and cards scroll away with the page.
 // The page is never locked: scrolling during the intro skips straight to the end state.
+// 8 · from Projects on (desktop), the page pins and scroll moves each section sideways, right to left (lib/hscroll.ts).
 const TYPE_MS = 90;       // ms per typed character (plus up to 50ms jitter)
 const LOGO_MS = 45;       // ms per logo character
 const SCROLL_LAG = 0.12;   // s; smoothing of scroll so wheel steps glide
 const narrow = () => innerWidth <= 820;
+// GitHub and live app links open in a new tab (owner, 12 Dec); in-page links (#…) stay.
+const newTab = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
+// Section heading parts, swapped between pages of the horizontal scroll.
+const HEADS = '.work-head, section > .eyebrow, section > h2, .cf-wrap > .eyebrow, .cf-wrap > h2';
 
 function Projects({ config, id }: { config: SiteConfig; id: string }) {
   return (
@@ -34,7 +41,7 @@ function Projects({ config, id }: { config: SiteConfig; id: string }) {
           const st = config.statuses[p.status];
           return (
             <li key={p.name}>
-              <a href={p.href} style={{ '--c': st.color } as CSSProperties}>
+              <a href={p.href} {...newTab(p.href)} style={{ '--c': st.color } as CSSProperties}>
                 <b>{p.name}</b>
                 <small>{p.note}</small>
                 <i className="dot" role="img" aria-label={st.label} title={st.label} />
@@ -76,7 +83,7 @@ export default function Home({ config }: { config: SiteConfig }) {
     who: useRef<HTMLSpanElement>(null), name: useRef<HTMLHeadingElement>(null), role: useRef<HTMLSpanElement>(null),
     character: useRef<HTMLDivElement>(null), logo: useRef<HTMLAnchorElement>(null), links: useRef<HTMLElement>(null),
     curtain: useRef<HTMLDivElement>(null), hero: useRef<HTMLElement>(null), proj: useRef<HTMLDivElement>(null),
-    after: useRef<HTMLElement>(null), ghost: useRef<HTMLDivElement>(null),
+    after: useRef<HTMLElement>(null), ghost: useRef<HTMLDivElement>(null), hz: useRef<HTMLDivElement>(null),
   };
   const [tracking, setTracking] = useState(false);
   const aspect = useRef(0.9);
@@ -102,28 +109,170 @@ export default function Home({ config }: { config: SiteConfig }) {
     let alive = true, skipped = false, raf = 0, curtainIn = false, goal = 0, sy = 0, last = performance.now(), dirty = true, tracked = false;
     const drop = { d: 0 };   // 0 = U above the screen, 1 = U in place
 
+    // Horizontal scroll. The stage (.hz) holds one page per section, stacked; the page pins while its timeline plays.
+    // pin: the stage's top inside .after; len: timeline length in steps; rests: where a heading or a section is in place.
+    // A track moves one element: x (sideways), y (the footer coming up) or clip (a strip's band erased from the right, soft edge).
+    type Track = { el: HTMLElement; prop: 'x' | 'y' | 'clip'; segs: Seg[]; z: number; l: number; r: number; fades: boolean };
+    // u: how far the U and the character have risen; after: where the page below sits (y) during the landing exit.
+    type Count = { at: number; els: HTMLElement[]; done: boolean };
+    let hz = { pin: 0, len: 0, vw: 0, rests: [] as number[], tracks: [] as Track[], u: [] as Seg[], after: [] as Seg[], counts: [] as Count[] };
+    let settleT = 0;
+    const buildHz = () => {
+      for (const k of hz.tracks) { Object.assign(k.el.style, { transform: '', opacity: '', visibility: '' }); k.el.style.removeProperty('--cut'); }
+      for (const id of Object.keys(hzTops)) delete hzTops[id];
+      for (const c of hz.counts) for (const el of c.els) el.style.visibility = '';
+      hz = { pin: 0, len: 0, vw: 0, rests: [], tracks: [], u: [], after: [], counts: [] };
+      const stage = r.hz.current!;
+      if (narrow()) return; // phones keep the normal page (stage 8)
+      const S = stage.getBoundingClientRect(), vw = S.width;
+      const isRow = (el: HTMLElement) => el.matches('.work-row, .sk-row');
+      // A row is measured by its cards, not its padded box.
+      const L = (el: HTMLElement) => (isRow(el) ? el.firstElementChild! : el).getBoundingClientRect().left - S.left;
+      const R = (el: HTMLElement) => (isRow(el) ? el.lastElementChild! : el).getBoundingClientRect().right - S.left;
+      const W = (el: HTMLElement) => (isRow(el) ? el.firstElementChild! : el).getBoundingClientRect().width;
+      const tracks = new Map<HTMLElement, Partial<Record<Track['prop'], Track>>>();
+      const add = (el: HTMLElement, s: Seg, prop: Track['prop'] = 'x') => {
+        const byProp = tracks.get(el) ?? {};
+        tracks.set(el, byProp);
+        const k = (byProp[prop] ??= { el, prop, segs: [], z: (el as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom ?? 1, l: L(el), r: R(el), fades: false });
+        k.segs.push(s);
+        if (s.fade) k.fades = true;
+      };
+      // In from the right edge, easing out. Only the heading and the fixed band fade; cards just move.
+      const enter = (el: HTMLElement, a: number, fade = false) => { add(el, { a, b: a + 1.5, x0: vw - L(el), x1: 0, e: 'out', fade: fade ? 'in' : undefined }); return a + 1.5; };
+      // Cards run left with the scroll, through to the last one and on out of the screen: about one card per step.
+      const runOut = (el: HTMLElement, a: number) => { const b = a + Math.max(1.5, (R(el) + 40) / W(el)); add(el, { a, b, x0: 0, x1: -R(el) - 40, e: 'lin' }); return b; };
+      // The strip's tagline slides right to left over its band, erasing it, then leaves.
+      const erase = (strip: HTMLElement, a: number) => {
+        const h = strip.querySelector<HTMLElement>('h3')!, band = strip.querySelector<HTMLElement>('.band')!, d = L(h) - L(band);
+        add(h, { a, b: a + 2, x0: 0, x1: -d });
+        add(band, { a, b: a + 2, x0: 0, x1: d }, 'clip');
+        add(h, { a: a + 2, b: a + 2.6, x0: -d, x1: -R(h) - 40, fade: 'out' });
+        return a + 2.6;
+      };
+      // Heading swap: the new heading starts where the old one's text ends and both slide left together.
+      const textR = (el: HTMLElement) => { const g = document.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect().right - S.left; };
+      const swap = (from: HTMLElement[], to: HTMLElement[], a: number) => {
+        const d = Math.max(...from.map(textR)) - Math.min(...to.map(L)) + 48;
+        for (const el of from) add(el, { a, b: a + 1.5, x0: 0, x1: -d, fade: 'out' });
+        for (const el of to) add(el, { a, b: a + 1.5, x0: d, x1: 0, fade: 'in' });
+        return a + 1.5;
+      };
+      const q = (el: HTMLElement, s: string) => [...el.querySelectorAll<HTMLElement>(s)];
+      const pages = q(stage, '.hz-page'), rests: number[] = [], tops: Record<string, number> = {}, counts: Count[] = [];
+      // Landing exit (owner, 12 Dec): the U and the character rise first, then the hero card leaves left and the
+      // project list right, the landing strip is erased right to left, and once the screen is empty Projects rises from below.
+      const u: Seg[] = [{ a: 0, b: 1.5, x0: 0, x1: -innerHeight * 1.05 }];
+      const hero = r.hero.current!, side = r.proj.current!;
+      add(hero, { a: 1.1, b: 2.6, x0: 0, x1: -R(hero) - 40 });
+      add(side, { a: 1.1, b: 2.6, x0: 0, x1: vw - L(side) + 40 });
+      let t = 2.4;
+      for (const el of q(r.after.current!, ':scope > .strips .tstrip')) t = erase(el, t);
+      const after: Seg[] = [{ a: t, b: t + 1.5, x0: r.ghost.current!.offsetTop, x1: -stage.offsetTop }];
+      t += 1.5;
+      pages.forEach((pg, i) => {
+        const id = pg.dataset.hz!, strips = q(pg, '.strips'), last = i === pages.length - 1;
+        // Code snapshot: the terminal, then the top card, then the bottom card (owner, 12 Dec), in and out.
+        const cards = q(pg, '.work-row, .sk-row, .tm, .tm-card, .ct-card, .cf-card'), fixed = q(pg, '.wband');
+        if (i) { t = swap(q(pages[i - 1], HEADS), q(pg, HEADS), t); rests.push(t); }
+        // In, once the heading is in place (owner, 12 Dec): the strip first, then the cards one after another
+        // (terminal, top card, bottom card; certificates one by one); the Skills band fades in with its cards.
+        for (const el of strips) t = enter(el, t) - 0.3;
+        const gap = id === 'certs' || id === 'code' ? 1 : 0;
+        let e = t;
+        cards.forEach((el, k) => { e = enter(el, t + k * gap); });
+        for (const el of fixed) add(el, { a: t + 0.4, b: e, x0: 0, x1: 0, fade: 'in' });
+        // Skills: the numbers stay blank, then count up from halfway through the cards coming in (owner, 12 Dec).
+        if (id === 'skills') counts.push({ at: t + 0.75, els: q(pg, '.sk-stat, .wband b'), done: true }); // done: true so the first draw blanks them
+        t = e;
+        rests.push(t);
+        tops[id] = t;
+        if (last) {
+          // Contact stays pinned; the footer slides up into the space left for it at the foot of the screen.
+          for (const f of q(pg, '.cf-foot')) add(f, { a: t, b: t + 1.2, x0: f.getBoundingClientRect().height + 24, x1: 0, e: 'out' }, 'y');
+          t += 1.2;
+          rests.push(t);
+          return;
+        }
+        // Certificates hold for one step (the long hold on Code was dropped, 12 Dec: its parts now come and go one by one).
+        t += id === 'certs' ? 1 : 0;
+        // Out: cards run left and leave (certificates one by one), then the fixed band fades out, then the strip is erased.
+        e = t;
+        // Code: each part leaves only after the one before it is gone (owner, 12 Dec); certificates overlap a little.
+        cards.forEach((el, k) => { e = Math.max(e, runOut(el, id === 'code' ? e : t + k * 0.8)); });
+        for (const el of fixed) { add(el, { a: e - 0.5, b: e + 1, x0: 0, x1: 0, fade: 'out' }); e += 1; }
+        for (const el of q(pg, '.tstrip')) e = erase(el, e - 0.3);
+        t = e;
+      });
+      hz = { pin: stage.offsetTop, len: t, vw, rests, tracks: [...tracks.values()].flatMap((m) => Object.values(m)), u, after, counts };
+      for (const [id, step] of Object.entries(tops)) hzTops[id] = step * STEP; // pinned from the top of the page
+    };
+    const drawHz = (p: number) => {
+      for (const c of hz.counts) {
+        const due = p >= c.at;
+        if (due === c.done) continue;
+        c.done = due; // counts again on the next visit
+        for (const el of c.els) { el.style.visibility = due ? '' : 'hidden'; if (due) countUp(el); }
+      }
+      for (const k of hz.tracks) {
+        const { x, o } = at(k.segs, p), s = k.el.style;
+        if (k.prop === 'clip') { if (x > 0.5) s.setProperty('--cut', `${(x / k.z).toFixed(1)}px`); else s.removeProperty('--cut'); continue; }
+        if (k.prop === 'y') { s.transform = x ? `translate3d(0,${(x / k.z).toFixed(1)}px,0)` : ''; continue; }
+        const off = k.r + x <= 0 || k.l + x >= hz.vw; // fully off the screen
+        // zoom (layout.scale) also scales a transform, so divide it back out
+        s.transform = x ? `translate3d(${(x / k.z).toFixed(1)}px,0,0)` : '';
+        s.opacity = k.fades && o < 1 ? o.toFixed(3) : '';
+        s.visibility = off || o <= 0.001 ? 'hidden' : '';
+      }
+    };
+    // Settle: shortly after scrolling stops just short of or past a heading or section in place, glide onto it.
+    const settle = () => {
+      if (!hz.len || !curtainIn) return;
+      const base = 0, p = scrollY / STEP;
+      if (p <= 0 || p >= hz.len) return;
+      const to = nearest(hz.rests, p), d = Math.abs(to - p);
+      if (d * STEP > 2 && d < 0.6) scrollTo({ top: base + to * STEP, behavior: 'smooth' });
+    };
+
     // The U is a clip on the inside layer that moves with the page; the ASCII field underneath stays fixed.
     const drawCurtain = () => {
       const W = innerWidth, H = innerHeight, m = shape(), lift = (1 - drop.d) * H;
       const top = r.ghost.current!.offsetTop; // read layout before any style write this frame
-      const dy = -lift - sy, gone = m.y3 * H + dy <= 0; // gone: the U is above the screen
+      // Desktop: the whole page is pinned and the scroll drives the timeline (lib/hscroll.ts); phones: everything moves with scroll.
+      const p = Math.min(Math.max(sy / STEP, 0), hz.len), len = hz.len * STEP;
+      const dy = hz.len ? -lift + at(hz.u, p).x : -lift - sy, gone = m.y3 * H + dy <= 0; // gone: the U is above the screen
       r.inside.current!.style.clipPath = gone ? 'path("M0 0Z")' : `path("${holePath(W, H, m, dy)}")`;
       // lib/ascii.ts skips drawing the inverted field while it cannot be seen
       if (gone) r.light.current!.dataset.off = ''; else delete r.light.current!.dataset.off;
       // Hero cards, the U, the character and the page below all move by the same smoothed scroll, so nothing drifts apart.
-      for (const el of [r.hero.current, r.proj.current]) if (el) el.style.translate = `0 ${-sy}px`;
-      r.after.current!.style.transform = `translate3d(0, ${top - sy}px, 0)`;
+      for (const el of [r.hero.current, r.proj.current]) if (el) el.style.translate = hz.len ? '' : `0 ${-sy}px`;
+      // After the timeline ends (footer in), the page scrolls on normally.
+      const ay = !hz.len ? top - sy : sy < len ? at(hz.after, p).x : -hz.pin - (sy - len);
+      r.after.current!.style.transform = `translate3d(0, ${ay}px, 0)`;
+      if (hz.len) drawHz(p);
       r.character.current!.style.translate = `-50% ${dy}px`;
     };
     const goalFromScroll = () => scrollY; // raw scroll in px; sy follows it smoothly
-    const onScroll = () => { goal = goalFromScroll(); dirty = true; if (!curtainIn && scrollY > 0) skip(); };
-    const onResize = () => { layoutRef.current(); dirty = true; };
+    const onScroll = () => {
+      goal = goalFromScroll(); dirty = true; if (!curtainIn && scrollY > 0) skip();
+      if (jump.on) { jump.on = false; sy = goal; } // a nav jump lands at once, no timeline on the way
+      clearTimeout(settleT); settleT = window.setTimeout(settle, 220);
+    };
+    const fit = () => {
+      buildHz();
+      const g = r.ghost.current!, h = r.after.current!.offsetHeight;
+      // Desktop: page height = the timeline plus what is left of .after below the stage.
+      g.style.height = `${hz.len ? Math.max(0, hz.len * STEP + h - hz.pin - g.offsetTop) : h}px`;
+      drawCurtain();
+    };
+    const onResize = () => { layoutRef.current(); fit(); };
 
     // One loop for the U: follows scroll through a low-pass filter so wheel steps glide.
     const loop = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (curtainIn) {
-        const next = reduce ? goal : sy + (goal - sy) * (1 - Math.exp(-dt / SCROLL_LAG));
+        const lag = hz.len ? LAG : SCROLL_LAG; // softer while pinned
+        const next = reduce ? goal : sy + (goal - sy) * (1 - Math.exp(-dt / lag));
         const settled = Math.abs(goal - next) < 0.3 ? goal : next;
         if (settled !== sy) { sy = settled; dirty = true; }
         // Head stops following once it has scrolled half a screen up.
@@ -221,17 +370,18 @@ export default function Home({ config }: { config: SiteConfig }) {
       const t = sectionTop(a.getAttribute('href')!.slice(1) || 'top');
       if (t === null) return;
       e.preventDefault();
-      scrollTo({ top: t });
+      jumpTo(t);
     };
     document.addEventListener('click', toSection);
-    const ro = new ResizeObserver(() => { r.ghost.current!.style.height = `${r.after.current!.offsetHeight}px`; dirty = true; });
+    const ro = new ResizeObserver(fit);
     ro.observe(r.after.current!);
+    document.fonts.ready.then(() => { if (alive) fit(); });
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onResize);
     raf = requestAnimationFrame(loop);
     play().catch((e) => { if (e !== STOP) throw e; });
     return () => {
-      alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('click', toSection);
+      alive = false; cancelAnimationFrame(raf); clearTimeout(settleT); ro.disconnect(); document.removeEventListener('click', toSection);
       removeEventListener('scroll', onScroll); removeEventListener('resize', onResize);
     };
   }, [config.site.prompt]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -272,7 +422,7 @@ export default function Home({ config }: { config: SiteConfig }) {
           <p>{hero.text}</p>
           <div className="btns">
             {hero.buttons.map((b) => (
-              <a key={b.label} className={`btn ${b.style}`} href={b.href}>{b.style === 'ghost' && <Calendar />}{b.label}</a>
+              <a key={b.label} className={`btn ${b.style}`} href={b.href} {...newTab(b.href)}>{b.style === 'ghost' && <Calendar />}{b.label}</a>
             ))}
           </div>
         </section>
@@ -304,14 +454,14 @@ export default function Home({ config }: { config: SiteConfig }) {
           <Projects config={config} id="proj-h-mob" />
         </div>
         {strips('landing')}
-        <Work config={config} />
-        {strips('projects')}
-        <Skills config={config} />
-        {strips('skills')}
-        <Terminal config={config} />
-        {strips('code')}
-        <Certs config={config} />
-        <Contact config={config} />
+        {/* The horizontal scroll stage: one page per section, stacked on desktop, in a column on phones. */}
+        <div className="hz" ref={r.hz}>
+          <div className="hz-page" data-hz="projects"><Work config={config} />{strips('projects')}</div>
+          <div className="hz-page" data-hz="skills"><Skills config={config} />{strips('skills')}</div>
+          <div className="hz-page" data-hz="code"><Terminal config={config} />{strips('code')}</div>
+          <div className="hz-page" data-hz="certs"><Certs config={config} />{strips('certs')}</div>
+          <div className="hz-page" data-hz="contact"><Contact config={config} /></div>
+        </div>
       </main>
     </>
   );

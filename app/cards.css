@@ -6,7 +6,9 @@
   --g-top:94px;--g-bot:72px;--g-fade:54px;--g-dark:.94;--g-photo:.75;
   --glass-fill:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
   --glass-shadow:0 0 0 1.5px rgba(255,255,255,.24),0 12px 40px -8px rgba(0,0,0,.6);--focus:var(--ink);
-  --card-h:clamp(340px,calc(100dvh - 355px),500px); /* Projects + strip fit one screen; cards shrink on shorter screens */
+  --card-w:calc(clamp(340px,calc(100dvh - 355px),500px) * .84);
+  /* Height snaps to the tallest card back (--card-fit, measured in Work.tsx), never past the room above the strip (owner, 12 Dec). */
+  --card-h:clamp(340px,var(--card-fit,500px),calc(100dvh - 345px));
   margin:0 calc(-1 * var(--gutter))}
 .work-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:0 var(--gutter);margin-bottom:28px}
 .work .eyebrow{margin:0 0 18px;font:400 12px var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -45,7 +47,7 @@
 .wband .skills{display:flex;align-items:flex-start;gap:clamp(12px,1.6vw,26px);white-space:nowrap}
 .wband .skills p{margin:0}
 .wband .skills em{font-style:normal;font-weight:300;font-size:clamp(26px,2.2vw,38px);line-height:1;color:rgba(255,255,255,.22)}
-.wband b{display:block;font-weight:600;font-size:clamp(26px,2.2vw,38px);line-height:1;letter-spacing:-.03em}
+.wband b{display:block;font-weight:600;font-size:clamp(26px,2.2vw,38px);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .wband span{display:block;margin-top:8px;font:400 12px var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 @media (max-width:1100px){.wband{grid-template-columns:1fr 1fr}.wband > div{border:0;border-top:1px solid rgba(255,255,255,.12)}.wband > div:nth-child(2n){border-left:1px solid rgba(255,255,255,.12)}.wband > div:nth-child(-n+2){border-top:0}}
 @media (max-width:720px){.work-nav{display:none}}
@@ -68,6 +70,7 @@
 .rmc-ghost-b .rmc-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:auto;padding-top:16px}
 .rmc-ghost-b .rmc-gstats{display:flex;gap:17px}
 .rmc-ghost-b .rmc-gbtn{margin-left:auto}
+.gh-mark{width:1.15em;height:1.15em;margin-right:.5em;flex:none;vertical-align:-.2em}
 .rmc-t,.bk-t,.wband b{font-family:var(--font-sans)}
 .rmc-t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400;letter-spacing:-.02em;line-height:1.18}
 .rmc-a{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:1.3;margin-top:3px}
@@ -101,7 +104,7 @@
 .rmc-btn{position:absolute;left:0;top:0;border:0;padding:0;border-radius:999px;cursor:pointer;font:inherit;font-size:13px;line-height:1;white-space:nowrap;display:grid;place-items:center;overflow:hidden;background:none;z-index:3;text-decoration:none}
 .rmc-btn>.rmc-glass{position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.34),inset 0 1px 0 rgba(255,255,255,.3);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2)}
 .rmc-btn>.rmc-solid{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),inset 0 1px 0 rgba(255,255,255,.35)}
-.rmc-btn>.rmc-bl{position:absolute;inset:0;display:grid;place-items:center}.rmc-btn>.rmc-bl-l{color:#fbfaf8}.rmc-btn>.rmc-bl-d{color:var(--ink)}
+.rmc-btn>.rmc-bl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}.rmc-btn>.rmc-bl-l{color:#fbfaf8}.rmc-btn>.rmc-bl-d{color:var(--ink)}
 .rmc-btn:focus-visible,.rmc-arrow:focus-visible,.rmc-dot-btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .rmc-btnshadow{position:absolute;left:0;top:0;border-radius:999px;pointer-events:none;box-shadow:0 10px 22px -8px rgba(0,0,0,.6);z-index:2}
 @container (max-width:340px){.rmc-ghost-a .rmc-gstats{grid-template-columns:repeat(4,auto);justify-content:space-between}.rmc-ghost-a .rmc-gstat{padding:0 0 0 10px}}
@@ -117,12 +120,13 @@
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 
 /* The flip: click, a second tap, or Enter turns the card; the back uses the same glass. */
-.rmc-flip{flex:none;width:calc(var(--card-h) * .84);height:var(--card-h);max-width:calc(100vw - 2 * var(--gutter));perspective:1600px}
+.rmc-flip{flex:none;width:var(--card-w);height:var(--card-h);max-width:calc(100vw - 2 * var(--gutter));perspective:1600px}
 .rmc-turn{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.75,.2,1)}
 .rmc-flip.flipped .rmc-turn{transform:rotateY(180deg)}
 .rmc-card,.rmc-back{-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .rmc-back{position:absolute;inset:0;transform:rotateY(180deg);border-radius:22px;background:var(--glass-fill);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;cursor:pointer;isolation:isolate;box-shadow:var(--glass-shadow)}
-.bk-scroll{flex:1;min-height:0;overflow:auto;padding:20px 22px 10px;scrollbar-width:thin}
+.bk-scroll{flex:1;min-height:0;overflow:auto;padding:20px 22px 10px;scrollbar-width:none}
+.bk-scroll::-webkit-scrollbar{display:none}
 .bk-t{display:block;font-size:26px;letter-spacing:-.02em;line-height:1.18}
 .bk-a{display:block;font-size:13px;color:rgba(244,243,238,.8);margin-top:4px}
 .bk-what{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}
@@ -133,13 +137,11 @@
 .bk-stack{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
 .bk-stack li{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:8px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);font-size:12.5px;color:var(--ink)}
 .bk-stack img{width:16px;height:16px;display:block}
-.bk-foot{flex:none;display:flex;align-items:center;gap:8px;padding:12px 16px 16px;border-top:1px solid rgba(255,255,255,.10)}
+.bk-foot{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:10px 16px 14px;border-top:1px solid rgba(255,255,255,.10)}
 .bk-btn{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:999px;font-size:13px;text-decoration:none;color:var(--ink);
   background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),inset 0 1px 0 rgba(255,255,255,.35),0 10px 22px -8px rgba(0,0,0,.6)}
 .bk-btn.main{background:linear-gradient(135deg,rgba(255,255,255,.30),rgba(255,255,255,.12));box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 1px 0 rgba(255,255,255,.5),0 10px 22px -8px rgba(0,0,0,.6)}
-.bk-flip{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border:0;border-radius:999px;background:none;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
-.bk-flip svg{width:14px;height:14px}
-.bk-btn:focus-visible,.bk-flip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.bk-btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 /* Hovered, focused or flipped card: a dark base under the glass, so only 10% of the ASCII field shows through
    and the text stays readable (owner, 12 Dec). */
 .rmc-card,.rmc-back{transition:background-color .4s ease}

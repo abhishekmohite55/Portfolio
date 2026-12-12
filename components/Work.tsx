@@ -1,56 +1,40 @@
 'use client';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import type { SiteConfig } from '@/lib/config';
 import Headline from './Headline';
 import ProjectCard from './ProjectCard';
 
-const ArrowL = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
-);
-const ArrowR = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
-);
-
-// Stage 3: the Projects section. One sideways row of project cards with prev/next arrows, and a
-// stats band under it. Content comes from config.yaml (work:); styles live in app/cards.css.
+// Stage 3: the Projects section. One sideways row of project cards; on desktop the page scroll moves it
+// (components/Home.tsx, horizontal scroll; the arrows were removed 12 Dec). The stats band lives in Skills. Content comes from config.yaml (work:); styles live in app/cards.css.
 export default function Work({ config }: { config: SiteConfig }) {
   const { work, statuses } = config;
-  const row = useRef<HTMLDivElement>(null);
-  const [ends, setEnds] = useState({ start: true, end: false });
+  const sec = useRef<HTMLElement>(null);
 
+  // Card height = the tallest back with all its text showing (owner, 12 Dec: "snap to the content"); cards.css caps it
+  // so the strip stays on screen. Measured at the smallest height, so a back's scrollHeight is its content.
   useEffect(() => {
-    const el = row.current!;
-    const check = () => setEnds({ start: el.scrollLeft < 4, end: el.scrollLeft > el.scrollWidth - el.clientWidth - 4 });
-    check();
-    el.addEventListener('scroll', check, { passive: true });
-    addEventListener('resize', check);
-    return () => {
-      el.removeEventListener('scroll', check);
-      removeEventListener('resize', check);
+    const el = sec.current!;
+    const fit = () => {
+      el.style.setProperty('--card-fit', '340px');
+      const need = Math.max(0, ...[...el.querySelectorAll<HTMLElement>('.rmc-back')].map((b) =>
+        b.querySelector<HTMLElement>('.bk-scroll')!.scrollHeight + b.querySelector<HTMLElement>('.bk-foot')!.offsetHeight));
+      el.style.setProperty('--card-fit', `${Math.ceil(need)}px`);
     };
+    fit();
+    document.fonts.ready.then(fit);
+    addEventListener('resize', fit);
+    return () => removeEventListener('resize', fit);
   }, []);
 
-  // One arrow press moves the row by one card.
-  const step = (dir: number) => {
-    const el = row.current!;
-    const card = el.firstElementChild;
-    const w = card ? card.getBoundingClientRect().width + parseFloat(getComputedStyle(el).columnGap) : 400;
-    el.scrollBy({ left: dir * w });
-  };
-
   return (
-    <section className="work" id="projects" aria-label="Projects">
+    <section className="work" id="projects" aria-label="Projects" ref={sec}>
       <div className="work-head">
         <div>
           <p className="eyebrow">{work.eyebrow}</p>
           <h2><Headline text={work.heading} /></h2>
         </div>
-        <div className="work-nav">
-          <button type="button" aria-label="Previous projects" disabled={ends.start} onClick={() => step(-1)}><ArrowL /></button>
-          <button type="button" aria-label="Next projects" disabled={ends.end} onClick={() => step(1)}><ArrowR /></button>
-        </div>
       </div>
-      <div className="work-row" ref={row}>
+      <div className="work-row">
         {work.projects.map((p) => (
           <ProjectCard key={p.name} project={p} statusColor={statuses[p.status].color} statusLabel={statuses[p.status].label} />
         ))}

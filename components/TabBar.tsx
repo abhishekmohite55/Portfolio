@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import type { NavItem } from '@/lib/config';
+import { hzTops, jumpTo } from '@/lib/hscroll';
 
 // Liquid glass tab bar (from navbar_prompt.txt, 12 Dec), made dark for this site: a glass bar, and a glass lens
 // that springs to the active tab, lifts and magnifies on a tap, and can be dragged between tabs.
@@ -17,6 +18,8 @@ const ICONS: Record<string, ReactNode> = {
 };
 
 const PAD = 5;
+// layout.size zooms the bar: screen px from the mouse and getBoundingClientRect are divided back to the bar's own px.
+const zoomOf = (el: Element) => (el as Element & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
 // Past either end the lens stretches a little and springs back.
 const rubber = (v: number, min: number, max: number, over = 14) =>
   v < min ? min - over * (1 - Math.exp(-(min - v) / 42)) : v > max ? max + over * (1 - Math.exp(-(v - max) / 42)) : v;
@@ -24,6 +27,7 @@ const rubber = (v: number, min: number, max: number, over = 14) =>
 // Where a section starts in page scroll: sections sit inside the fixed .after, which Home.tsx moves.
 export function sectionTop(id: string): number | null {
   if (id === 'top') return 0;
+  if (id in hzTops) return hzTops[id]; // a section inside the horizontal scroll: where it is in place
   const el = document.getElementById(id), after = document.querySelector('.after'), ghost = document.querySelector<HTMLElement>('.after-ghost');
   if (!el || !after || !ghost || !after.contains(el)) return null;
   return ghost.offsetTop + (el.closest('.cf') ?? el).getBoundingClientRect().top - after.getBoundingClientRect().top;
@@ -82,8 +86,8 @@ export default function TabBar({ items }: { items: NavItem[] }) {
   // Measure, and move the lens to the active tab.
   useEffect(() => {
     const sync = () => {
-      const s = p.current, rc = bar.current!.getBoundingClientRect();
-      s.W = rc.width; s.H = rc.height || 64; s.slot = Math.max(0, rc.width - PAD * 2) / items.length;
+      const s = p.current, rc = bar.current!.getBoundingClientRect(), z = zoomOf(bar.current!);
+      s.W = rc.width / z; s.H = rc.height / z || 64; s.slot = Math.max(0, s.W - PAD * 2) / items.length;
       s.tx = center(active);
       if (!s.init) { s.x = s.tx; s.init = true; paint(); } else if (!s.drag) run();
     };
@@ -119,16 +123,16 @@ export default function TabBar({ items }: { items: NavItem[] }) {
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
-    const s = p.current, x = e.clientX - bar.current!.getBoundingClientRect().left, c = center(nearest(x));
+    const s = p.current, x = (e.clientX - bar.current!.getBoundingClientRect().left) / zoomOf(bar.current!), c = center(nearest(x));
     clearTimeout(settle.current); downAt.current = nearest(x);
     s.drag = true; s.tl = 1; s.tx = c;
-    g.current = { downX: e.clientX, downT: performance.now(), moved: false, startX: c };
+    g.current = { downX: e.clientX / zoomOf(bar.current!), downT: performance.now(), moved: false, startX: c };
     run();
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const s = p.current;
     if (!s.drag) return;
-    const dx = e.clientX - g.current.downX;
+    const dx = e.clientX / zoomOf(bar.current!) - g.current.downX;
     if (!g.current.moved && Math.abs(dx) <= 3) return;
     g.current.moved = true;
     s.tx = rubber(g.current.startX + dx, center(0), center(items.length - 1)); run();
@@ -143,14 +147,14 @@ export default function TabBar({ items }: { items: NavItem[] }) {
     if (g.current.moved) s.tl = 0;
     pick(i, !g.current.moved);
     const t = sectionTop(items[i].href.slice(1));
-    if (t !== null) scrollTo({ top: t });
+    if (t !== null) jumpTo(t);
   };
 
   const row = (cls: string, withLinks: boolean) => (
     <div className={cls} style={{ '--n': items.length } as CSSProperties}>
       {items.map((it, i) => withLinks ? (
         <a key={it.href} href={it.href} aria-current={i === active ? 'true' : undefined}
-          onClick={(e) => { e.preventDefault(); if (!e.detail) { pick(i, true); const t = sectionTop(it.href.slice(1)); if (t !== null) scrollTo({ top: t }); } }}>
+          onClick={(e) => { e.preventDefault(); if (!e.detail) { pick(i, true); const t = sectionTop(it.href.slice(1)); if (t !== null) jumpTo(t); } }}>
           {ICONS[it.icon]}<span>{it.label}</span>
         </a>
       ) : <span key={it.href} className="tb-it">{ICONS[it.icon]}<span>{it.label}</span></span>)}
