@@ -5,13 +5,13 @@
 .work{--gutter:clamp(20px,6vw,96px);--gap:22px;--spread:24px;
   --g-top:94px;--g-bot:72px;--g-fade:54px;--g-dark:.94;--g-photo:.75;
   --glass-fill:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
-  --glass-shadow:0 0 0 1.5px rgba(255,255,255,.24),0 12px 40px -8px rgba(0,0,0,.6);--focus:var(--ink);
+  --glass-shadow:0 0 0 1px rgba(255,255,255,.24),0 12px 40px -8px rgba(0,0,0,.6);--focus:var(--ink); /* ring 1.5px to 1px (owner, 13 Dec) */
   --card-w:calc(clamp(340px,calc(100dvh - 355px),500px) * .84);
   /* Height snaps to the tallest card back (--card-fit, measured in Work.tsx), never past the room above the strip (owner, 12 Dec). */
   --card-h:clamp(340px,var(--card-fit,500px),calc(100dvh - 345px));
   margin:0 calc(-1 * var(--gutter))}
 .work-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:0 var(--gutter);margin-bottom:28px}
-.work .eyebrow{margin:0 0 18px;font:400 12px var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.work .eyebrow{margin:0 0 18px;font:400 12px var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)} /* neon lime (owner, 13 Dec) */
 .work h2{margin:0;font-weight:600;font-size:clamp(34px,3.4vw,58px);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
 .work h2 em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em;text-transform:none;margin-left:.15em}
 .work-nav{display:flex;gap:10px;flex:none}
@@ -111,8 +111,8 @@
 @container (max-width:380px){.rmc-ghost-b .rmc-gbtn{flex:1 1 100%;margin-left:0}}
 /* Status dot before the hint; its colour comes from config.yaml statuses. */
 .rmc-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px}
-/* Glass edge: 2.5px diagonal gradient stroke, and 20% noise in overlay. */
-.rmc-card::before,.rmc-back::before{content:'';position:absolute;inset:0;z-index:5;border-radius:inherit;padding:2.5px;pointer-events:none;
+/* Glass edge: 1.5px diagonal gradient stroke (was 2.5px, owner 13 Dec), and 20% noise in overlay. */
+.rmc-card::before,.rmc-back::before{content:'';position:absolute;inset:0;z-index:5;border-radius:inherit;padding:1.5px;pointer-events:none;
   background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,0) 35%,rgba(255,255,255,0) 65%,rgba(255,255,255,.35));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}

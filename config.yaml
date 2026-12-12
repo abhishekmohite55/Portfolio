@@ -50,8 +50,10 @@ layout:
   scale: 0.88 # 1 = original size. Shrinks text, buttons and cards (not the strips, nav or character)
   size: 0.9 # the whole page, on top of scale: nav, headings, strips, cards (owner, 12 Dec: "like the browser at 90%"). 1 = off
   backdrop_width: 0.30 # width of the white U as a share of the screen width (was 0.346)
+  ascii: true # false = no ASCII characters in the background (owner, 13 Dec: to try the page without them)
   ascii_dark: 0.22 # opacity of the ASCII field on black (was 0.35)
   ascii_light: 0.25 # opacity of the ASCII field inside the white U (was 0.35)
+  tilt: 10.5 # degrees a card leans toward the mouse on hover (projects, skills, certs; owner 13 Dec, from "3d frame prompt.txt"). 0 = off
   hover_delay_ms: 120 # wait before a card reacts to the mouse
 
 hero:

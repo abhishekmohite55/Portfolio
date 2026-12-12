@@ -11,7 +11,8 @@ export default function Certs({ config }: { config: SiteConfig }) {
       <h2><Headline text={certs.heading} /></h2>
       <div className="ct-grid">
         {certs.items.map((c) => (
-          <a key={c.name} className="ct-card" href={c.href} target="_blank" rel="noopener noreferrer">
+          // .ct-tilt carries the 3D hover tilt (lib/tilt.ts); the horizontal scroll moves .ct-card, so the two transforms don't clash.
+          <div key={c.name} className="ct-tilt"><a className="ct-card" href={c.href} target="_blank" rel="noopener noreferrer">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="ct-badge" src={`/certs/${c.badge}`} alt={`${c.name} badge`} width={132} height={132} />
             <div>
@@ -20,7 +21,7 @@ export default function Certs({ config }: { config: SiteConfig }) {
               <p className="ct-dates"><span>Issued {c.issued}</span> · <span>Valid until {c.until}</span></p>
               <span className="ct-verify">Verify on Credly</span>
             </div>
-          </a>
+          </a></div>
         ))}
       </div>
     </section>

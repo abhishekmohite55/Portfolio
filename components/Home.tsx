@@ -4,6 +4,7 @@ import { animate, stagger, utils } from 'animejs';
 import type { SiteConfig } from '@/lib/config';
 import { holePath, NARROW, wideShape } from '@/lib/curtain';
 import { runAscii } from '@/lib/ascii';
+import { tilt } from '@/lib/tilt';
 import Character from './Character';
 import Headline from './Headline';
 import ToolStrip from './ToolStrip';
@@ -21,7 +22,7 @@ import TabBar, { sectionTop } from './TabBar';
 // 4 the role types in a block under the name · 5 the intro text fades out, the two-line logo
 // types into the nav · 6 only the U drops in from the top: inside it the same ASCII field,
 // inverted (black on white), with the character · 7 the U, character and cards scroll away with the page.
-// The page is never locked: scrolling during the intro skips straight to the end state.
+// Scroll is locked while the intro plays (owner, 12 Dec: an accidental scroll used to skip it); a nav link click still skips to the end.
 // 8 · from Projects on (desktop), the page pins and scroll moves each section sideways, right to left (lib/hscroll.ts).
 const TYPE_MS = 90;       // ms per typed character (plus up to 50ms jitter)
 const LOGO_MS = 45;       // ms per logo character
@@ -102,7 +103,15 @@ export default function Home({ config }: { config: SiteConfig }) {
   const onCharacterReady = useCallback((a: number) => { aspect.current = a; layoutRef.current(); }, []);
 
   // ASCII field: one clock for both canvases, started once and never restarted.
-  useEffect(() => runAscii([r.dark.current!, r.light.current!]), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // layout.ascii: false leaves both canvases blank (no characters, plain black and white).
+  useEffect(() => (config.layout.ascii === false ? undefined : runAscii([r.dark.current!, r.light.current!])), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 3D hover tilt on the project, skills and certification cards (not the terminal or contact card).
+  useEffect(() => {
+    const max = config.layout.tilt ?? 0;
+    if (!max || !matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;
+    return tilt([...document.querySelectorAll<HTMLElement>('.rmc-flip, .sk-flip, .ct-tilt')], max);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -283,7 +292,7 @@ export default function Home({ config }: { config: SiteConfig }) {
       raf = requestAnimationFrame(loop);
     };
 
-    const unlock = () => { curtainIn = true; goal = goalFromScroll(); dirty = true; };
+    const unlock = () => { document.documentElement.classList.remove('intro-lock'); curtainIn = true; goal = goalFromScroll(); dirty = true; };
     const who = r.who.current!, role = r.role.current!, name = r.name.current!;
     const txt = (el: HTMLElement) => el.querySelector<HTMLElement>('.txt')!;
     const caret = (el: HTMLElement) => el.querySelector<HTMLElement>('.caret')!;
@@ -315,6 +324,7 @@ export default function Home({ config }: { config: SiteConfig }) {
     async function play() {
       history.scrollRestoration = 'manual'; // a reload starts at the intro, not mid-page
       scrollTo(0, 0);
+      document.documentElement.classList.add('intro-lock'); // wheel, touch and keys can't scroll until unlock()
       layoutRef.current();
       if (reduce) return endState();
       await guard(document.fonts.ready); // measure the whoami slot with the real font
@@ -381,7 +391,7 @@ export default function Home({ config }: { config: SiteConfig }) {
     raf = requestAnimationFrame(loop);
     play().catch((e) => { if (e !== STOP) throw e; });
     return () => {
-      alive = false; cancelAnimationFrame(raf); clearTimeout(settleT); ro.disconnect(); document.removeEventListener('click', toSection);
+      alive = false; document.documentElement.classList.remove('intro-lock'); cancelAnimationFrame(raf); clearTimeout(settleT); ro.disconnect(); document.removeEventListener('click', toSection);
       removeEventListener('scroll', onScroll); removeEventListener('resize', onResize);
     };
   }, [config.site.prompt]); // eslint-disable-line react-hooks/exhaustive-deps
