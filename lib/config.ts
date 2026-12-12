@@ -3,10 +3,11 @@ import { join } from 'node:path';
 import yaml from 'js-yaml';
 
 export type Link = { label: string; href: string };
+export type NavItem = Link & { icon: string }; // icon: a key of ICONS in components/TabBar.tsx
 export type Button = Link & { style: 'primary' | 'ghost' };
 export type Status = { label: string; color: string };
 export type Project = { name: string; note: string; status: string; href: string };
-export type ToolStrip = { label: string; place: 'landing' | 'projects'; direction: 'left' | 'right'; speed: number; items: { name: string; logo: string }[] };
+export type ToolStrip = { label: string; place: 'landing' | 'projects' | 'skills' | 'code'; direction: 'left' | 'right'; speed: number; items: { name: string; logo: string }[] };
 export type WorkProject = {
   name: string;
   hint: string;
@@ -20,7 +21,10 @@ export type WorkProject = {
 export type TerminalConfig = {
   eyebrow: string; heading: string; user: string; host: string; login: string;
   whoami: string[]; github: string; info: [string, string][]; logo: string;
+  snaps: Snap[];
 };
+// A code snapshot card: `vim +start file` opens `code` (the file's real lines from `start`) in the terminal.
+export type Snap = { project: string; file: string; start: number; total: number; title: string; text: string; tags: string[]; code: string };
 export type Cert = { name: string; issuer: string; level: string; code: string; issued: string; until: string; badge: string; href: string };
 export type Skill = { title: string; stat: string; unit: string; proof: string; tools: { name: string; role: string }[]; projects: { name: string; how: string }[] };
 export type ContactLink = { kind: 'email' | 'linkedin' | 'phone'; value: string; href: string };
@@ -28,12 +32,13 @@ export type BandItem = { value: string; label: string } | { skills: Record<strin
 
 export type SiteConfig = {
   site: { title: string; description: string; prompt: string; name: string; role: string; logo: string[] };
-  colors: { intro: string; stage: string; curtain: string; ink: string; muted: string; light: string; aurora: [string, string, string] };
+  colors: { intro: string; stage: string; curtain: string; ink: string; muted: string; light: string; accent: string; accent_soft: string; aurora: [string, string, string] };
   fonts: { sans: string; text: string; serif: string; mono: string };
   aurora: { duration: number; intensity: number };
-  character: { folder: string };
-  hero: { headline: string; text: string; buttons: Button[] };
-  nav: Link[];
+  character: { folder: string; height: number; follow: number; wake_px: number };
+  layout: { scale: number; backdrop_width: number; ascii_dark: number; ascii_light: number; hover_delay_ms: number };
+  hero: { badge: string; headline: string; text: string; buttons: Button[] };
+  nav: NavItem[];
   statuses: Record<string, Status>;
   projects: { heading: string; items: Project[] };
   tools: ToolStrip[];
@@ -55,7 +60,7 @@ export function loadConfig(): SiteConfig {
     if (!cfg.statuses[p.status]) throw new Error(`config.yaml: project "${p.name}" has unknown status "${p.status}"`);
   }
   for (const s of cfg.tools) {
-    if (s.place !== 'landing' && s.place !== 'projects') throw new Error(`config.yaml: tool strip "${s.label}" has unknown place "${s.place}"`);
+    if (!['landing', 'projects', 'skills', 'code'].includes(s.place)) throw new Error(`config.yaml: tool strip "${s.label}" has unknown place "${s.place}"`);
     for (const it of s.items) {
       if (!logoExists(it.logo)) throw new Error(`config.yaml: no logo public/logos/${it.logo}.svg for "${it.name}"`);
     }
@@ -74,6 +79,9 @@ export function loadConfig(): SiteConfig {
   if (!cfg.terminal?.logo) throw new Error('config.yaml: terminal.logo is missing');
   for (const row of cfg.terminal.info) {
     if (!Array.isArray(row) || row.length !== 2) throw new Error('config.yaml: each terminal.info line needs [label, value]');
+  }
+  for (const s of cfg.terminal.snaps ?? []) {
+    if (!s.code || !(s.start >= 1) || !(s.total >= s.start)) throw new Error(`config.yaml: terminal snap "${s.file}" needs code, start and total`);
   }
   for (const c of cfg.certs?.items ?? []) {
     if (!existsSync(join(root, 'public/certs', c.badge))) throw new Error(`config.yaml: no badge public/certs/${c.badge} for "${c.name}"`);

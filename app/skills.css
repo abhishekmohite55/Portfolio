@@ -5,7 +5,7 @@
 .skl{--gutter:clamp(20px,6vw,96px);--gap:22px;--spread:24px;--card-w:clamp(280px,26vw,360px);
   --glass-fill:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
   --glass-shadow:0 0 0 1.5px rgba(255,255,255,.24),0 12px 40px -8px rgba(0,0,0,.6);--focus:var(--ink);
-  margin:0 calc(-1 * var(--gutter));padding:12vh 0}
+  margin:0 calc(-1 * var(--gutter))}
 .skl .eyebrow{margin:0 0 18px;font:400 12px var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .skl h2{margin:0;font-weight:600;font-size:clamp(34px,3.4vw,58px);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
 .skl h2 em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em;text-transform:none;margin-left:.15em}
@@ -17,23 +17,24 @@
 
 /* Flip: both faces share one grid cell, so a card is as tall as its longer face. */
 .sk-flip{flex:none;width:var(--card-w);max-width:calc(100vw - 2 * var(--gutter));scroll-snap-align:start;perspective:1600px;
-  transition:translate .5s cubic-bezier(.23,1,.32,1),transform .35s cubic-bezier(.2,.8,.2,1),filter .4s ease,opacity .4s ease,scale .5s cubic-bezier(.23,1,.32,1)}
+  transition:translate .7s cubic-bezier(.23,1,.32,1),transform .5s cubic-bezier(.2,.8,.2,1),filter .6s ease,opacity .6s ease,scale .7s cubic-bezier(.23,1,.32,1)}
 .sk-turn{display:grid;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.75,.2,1)}
 .sk-flip.flipped .sk-turn{transform:rotateY(180deg)}
 .sk-face{grid-area:1/1;position:relative;display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:22px;color:var(--ink);
   box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);isolation:isolate;outline:none;cursor:pointer;
   -webkit-backface-visibility:hidden;backface-visibility:hidden;-webkit-tap-highlight-color:transparent}
 /* Blur is lost inside a 3D flip on many phones (Android Chrome too), so both faces get a dark base that reads without it. */
-.sk-front{background:var(--glass-fill),rgba(10,10,10,.55)}
+.sk-front{background:var(--glass-fill),rgba(10,10,12,.9)} /* 90% dark base: only 10% of the ASCII field shows through, so text reads (owner, 12 Dec) */
 .sk-back{background:var(--glass-fill),rgba(10,10,10,.9);transform:rotateY(180deg);gap:12px}
 /* Glass edge: 2.5px diagonal gradient stroke, like the project cards. */
 .sk-face::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;pointer-events:none;
-  background:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,0) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,.25));
+  background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,0) 35%,rgba(255,255,255,0) 65%,rgba(255,255,255,.35));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .sk-face:focus-visible{box-shadow:var(--glass-shadow),0 0 0 3px var(--focus)}
 
 /* Hover spread and blur, same as the project cards. Mouse only. */
 @media (hover:hover){
+  .sk-row:has(.sk-flip:hover) .sk-flip{transition-delay:var(--hover-delay)}
   .sk-row:has(.sk-flip:hover) .sk-flip:not(:hover){filter:blur(2px);opacity:.6;scale:.97}
   .sk-row .sk-flip:hover ~ .sk-flip{translate:var(--spread) 0}
   .sk-row .sk-flip:has(~ .sk-flip:hover){translate:calc(var(--spread) * -1) 0}

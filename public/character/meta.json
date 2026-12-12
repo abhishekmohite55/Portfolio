@@ -6,5 +6,18 @@
   "h": 603,
   "pad": 2,
   "fps": 24,
-  "sheets": ["hero-sheet-0.webp", "hero-sheet-1.webp", "hero-sheet-2.webp"]
+  "sheets": [
+    "hero-sheet-0.webp",
+    "hero-sheet-1.webp",
+    "hero-sheet-2.webp"
+  ],
+  "idle": {
+    "sheets": [
+      "stale-sheet-0.webp",
+      "stale-sheet-1.webp"
+    ],
+    "count": 94,
+    "fps": 30,
+    "start": 71
+  }
 }

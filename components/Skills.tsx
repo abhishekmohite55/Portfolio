@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SiteConfig } from '@/lib/config';
 import Headline from './Headline';
+import { Band } from './Work';
 
 const ArrowL = () => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
@@ -55,7 +56,7 @@ export default function Skills({ config }: { config: SiteConfig }) {
   };
 
   return (
-    <section className="skl" aria-label="Skills">
+    <section className="skl" id="skills" aria-label="Skills">
       <div className="work-head">
         <div>
           <p className="eyebrow">{skills.eyebrow}</p>
@@ -112,6 +113,7 @@ export default function Skills({ config }: { config: SiteConfig }) {
           </div>
         ))}
       </div>
+      <Band config={config} />
     </section>
   );
 }

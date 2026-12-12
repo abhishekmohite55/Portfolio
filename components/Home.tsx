@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { animate, stagger, utils } from 'animejs';
 import type { SiteConfig } from '@/lib/config';
-import { closedShape, holePath, NARROW, WIDE } from '@/lib/curtain';
+import { holePath, NARROW, wideShape } from '@/lib/curtain';
 import { runAscii } from '@/lib/ascii';
 import Character from './Character';
 import Headline from './Headline';
@@ -12,19 +12,17 @@ import Work from './Work';
 import Certs from './Certs';
 import Skills from './Skills';
 import Contact from './Contact';
+import TabBar, { sectionTop } from './TabBar';
 
 // Flow: 1 `>whoami` types in a block on black · 2 the ASCII field fades in (and never moves
 // or restarts after that) · 3 the whoami block glides above the name, the name fades in ·
 // 4 the role types in a block under the name · 5 the intro text fades out, the two-line logo
 // types into the nav · 6 only the U drops in from the top: inside it the same ASCII field,
-// inverted (black on white), with the character · 7 scrolling raises and flattens the U.
+// inverted (black on white), with the character · 7 the U, character and cards scroll away with the page.
+// The page is never locked: scrolling during the intro skips straight to the end state.
 const TYPE_MS = 90;       // ms per typed character (plus up to 50ms jitter)
 const LOGO_MS = 45;       // ms per logo character
-const ASCII_DIM = 0.35;   // opacity of the dark ASCII field, so text on top stays readable
-const SCROLL_SPAN = 1.1;   // screens of scroll to close the curtain
 const SCROLL_LAG = 0.12;   // s; smoothing of scroll so wheel steps glide
-const PIN = SCROLL_SPAN;  // screens of scroll where only the U and character move (until the U has closed); then the page scrolls. Keep .spacer in globals.css = 100dvh + PIN screens
-const easeIO = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const narrow = () => innerWidth <= 820;
 
 function Projects({ config, id }: { config: SiteConfig; id: string }) {
@@ -54,6 +52,14 @@ const run = (target: Parameters<typeof animate>[0], params: Parameters<typeof an
   new Promise<void>((res) => { animate(target, { ...params, onComplete: () => res() }); });
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Small inline icons for the hero: the bolt in the role pill, the calendar on "Book a call".
+const Bolt = () => <svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor" /></svg>;
+const Calendar = () => (
+  <svg className="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+    <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" />
+  </svg>
+);
+
 // ↳ drawn as SVG: the logo font has no glyph for it. One character wide, weight matched by eye.
 function ReturnArrow() {
   return (
@@ -68,19 +74,21 @@ export default function Home({ config }: { config: SiteConfig }) {
     dark: useRef<HTMLCanvasElement>(null), light: useRef<HTMLCanvasElement>(null), inside: useRef<HTMLDivElement>(null),
     intro: useRef<HTMLDivElement>(null), pool: useRef<HTMLDivElement>(null),
     who: useRef<HTMLSpanElement>(null), name: useRef<HTMLHeadingElement>(null), role: useRef<HTMLSpanElement>(null),
-    character: useRef<HTMLDivElement>(null), logo: useRef<HTMLAnchorElement>(null), links: useRef<HTMLDivElement>(null),
+    character: useRef<HTMLDivElement>(null), logo: useRef<HTMLAnchorElement>(null), links: useRef<HTMLElement>(null),
     curtain: useRef<HTMLDivElement>(null), hero: useRef<HTMLElement>(null), proj: useRef<HTMLDivElement>(null),
     after: useRef<HTMLElement>(null), ghost: useRef<HTMLDivElement>(null),
   };
   const [tracking, setTracking] = useState(false);
   const aspect = useRef(0.9);
   const layoutRef = useRef<() => void>(() => {});
+  const ASCII_DIM = config.layout.ascii_dark; // opacity of the dark ASCII field, so text on top stays readable
+  const shape = () => (narrow() ? NARROW : wideShape(config.layout.backdrop_width));
 
-  // Character stands in the U: bottom on the U floor, as wide as the opening allows.
+  // Character sits at the U floor like at a desk: the laptop reaches a little past the floor (his 12 Dec screenshot).
   const layout = useCallback(() => {
-    const W = innerWidth, H = innerHeight, m = narrow() ? NARROW : WIDE;
-    const ch = Math.min(H * (m.y3 - 0.16), (W * (m.b - m.a) * 0.95) / aspect.current);
-    Object.assign(r.character.current!.style, { height: `${ch}px`, width: `${ch * aspect.current}px`, top: `${H * m.y3 - ch}px` });
+    const W = innerWidth, H = innerHeight, m = shape();
+    const ch = Math.min(H * config.character.height, (W * (m.b - m.a) * 0.86) / aspect.current);
+    Object.assign(r.character.current!.style, { height: `${ch}px`, width: `${ch * aspect.current}px`, top: `${H * (m.y3 + 0.045) - ch}px` });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   layoutRef.current = layout;
 
@@ -91,24 +99,24 @@ export default function Home({ config }: { config: SiteConfig }) {
 
   useEffect(() => {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let alive = true, raf = 0, curtainIn = false, prog = 0, goal = 0, sy = 0, last = performance.now(), dirty = true, tracked = false;
+    let alive = true, skipped = false, raf = 0, curtainIn = false, goal = 0, sy = 0, last = performance.now(), dirty = true, tracked = false;
     const drop = { d: 0 };   // 0 = U above the screen, 1 = U in place
 
-    // The U is a clip on the inside layer; nothing else moves, so the ASCII underneath never shifts.
+    // The U is a clip on the inside layer that moves with the page; the ASCII field underneath stays fixed.
     const drawCurtain = () => {
-      const W = innerWidth, H = innerHeight, e = easeIO(prog), lift = (1 - drop.d) * H;
+      const W = innerWidth, H = innerHeight, m = shape(), lift = (1 - drop.d) * H;
       const top = r.ghost.current!.offsetTop; // read layout before any style write this frame
-      r.inside.current!.style.clipPath = e >= 0.998 ? 'path("M0 0Z")'
-        : `path("${holePath(W, H, closedShape(narrow() ? NARROW : WIDE, e), -lift)}")`;
-      // First PIN screens: cards stay, only the U and character rise. Then the cards scroll up with the page
-      // (no fade) and the tool strips follow right below them.
-      for (const el of [r.hero.current, r.proj.current]) if (el) el.style.translate = `0 ${-Math.max(0, sy - PIN * H)}px`;
-      // The page below is fixed and moved by the same smoothed scroll, so cards and strips never drift apart.
+      const dy = -lift - sy, gone = m.y3 * H + dy <= 0; // gone: the U is above the screen
+      r.inside.current!.style.clipPath = gone ? 'path("M0 0Z")' : `path("${holePath(W, H, m, dy)}")`;
+      // lib/ascii.ts skips drawing the inverted field while it cannot be seen
+      if (gone) r.light.current!.dataset.off = ''; else delete r.light.current!.dataset.off;
+      // Hero cards, the U, the character and the page below all move by the same smoothed scroll, so nothing drifts apart.
+      for (const el of [r.hero.current, r.proj.current]) if (el) el.style.translate = `0 ${-sy}px`;
       r.after.current!.style.transform = `translate3d(0, ${top - sy}px, 0)`;
-      r.character.current!.style.translate = `-50% ${-e * H * 0.35 - lift}px`;
+      r.character.current!.style.translate = `-50% ${dy}px`;
     };
     const goalFromScroll = () => scrollY; // raw scroll in px; sy follows it smoothly
-    const onScroll = () => { goal = goalFromScroll(); dirty = true; };
+    const onScroll = () => { goal = goalFromScroll(); dirty = true; if (!curtainIn && scrollY > 0) skip(); };
     const onResize = () => { layoutRef.current(); dirty = true; };
 
     // One loop for the U: follows scroll through a low-pass filter so wheel steps glide.
@@ -117,16 +125,16 @@ export default function Home({ config }: { config: SiteConfig }) {
       if (curtainIn) {
         const next = reduce ? goal : sy + (goal - sy) * (1 - Math.exp(-dt / SCROLL_LAG));
         const settled = Math.abs(goal - next) < 0.3 ? goal : next;
-        if (settled !== sy) { sy = settled; prog = Math.min(1, Math.max(0, sy / (innerHeight * SCROLL_SPAN))); dirty = true; }
-        // Head stops following once the U has mostly closed over it.
-        const track = prog < 0.6;
+        if (settled !== sy) { sy = settled; dirty = true; }
+        // Head stops following once it has scrolled half a screen up.
+        const track = sy < innerHeight * 0.5;
         if (track !== tracked) { tracked = track; setTracking(track); } // React state only on change, not every frame
       }
       if (dirty) { drawCurtain(); dirty = false; }
       raf = requestAnimationFrame(loop);
     };
 
-    const unlock = () => { curtainIn = true; document.body.classList.remove('locked'); goal = goalFromScroll(); dirty = true; };
+    const unlock = () => { curtainIn = true; goal = goalFromScroll(); dirty = true; };
     const who = r.who.current!, role = r.role.current!, name = r.name.current!;
     const txt = (el: HTMLElement) => el.querySelector<HTMLElement>('.txt')!;
     const caret = (el: HTMLElement) => el.querySelector<HTMLElement>('.caret')!;
@@ -136,7 +144,7 @@ export default function Home({ config }: { config: SiteConfig }) {
       txt(who).textContent = config.site.prompt; txt(role).textContent = config.site.role;
       r.intro.current!.style.display = 'none';
       for (const c of logoChars()) c.style.opacity = '1';
-      for (const el of [r.links.current!, r.character.current!, r.curtain.current!]) el.style.opacity = '1';
+      for (const el of [r.links.current!, r.character.current!, r.curtain.current!, r.after.current!]) el.style.opacity = '1';
       r.dark.current!.style.opacity = String(ASCII_DIM);
       drop.d = 1; dirty = true;
       tracked = true; setTracking(true);
@@ -146,7 +154,8 @@ export default function Home({ config }: { config: SiteConfig }) {
     // Every pause throws once this effect is torn down (React dev mounts effects twice),
     // so a stale intro can never keep animating alongside the live one.
     const STOP = Symbol('stop');
-    const guard = async (p: Promise<unknown>) => { await p; if (!alive) throw STOP; };
+    const guard = async (p: Promise<unknown>) => { await p; if (!alive || skipped) throw STOP; };
+    const skip = () => { if (!skipped) { skipped = true; endState(); } };
     const pause = (ms: number) => guard(wait(ms));
     const play$ = (t: Parameters<typeof animate>[0], p: Parameters<typeof animate>[1]) => guard(run(t, p));
     const type = async (el: HTMLElement, text: string) => {
@@ -155,6 +164,7 @@ export default function Home({ config }: { config: SiteConfig }) {
     };
 
     async function play() {
+      history.scrollRestoration = 'manual'; // a reload starts at the intro, not mid-page
       scrollTo(0, 0);
       layoutRef.current();
       if (reduce) return endState();
@@ -185,8 +195,8 @@ export default function Home({ config }: { config: SiteConfig }) {
       caret(role).style.display = 'none';
       await play$(r.intro.current!, { opacity: 0, duration: 700, ease: 'outQuad' });
       r.intro.current!.style.display = 'none';
+      await play$(r.links.current!, { opacity: [0, 1], duration: 500, ease: 'outQuad' });
       for (const c of logoChars()) { c.style.opacity = '1'; await pause(LOGO_MS); }
-      animate(r.links.current!, { opacity: [0, 1], duration: 500, ease: 'outQuad' });
       await pause(300);
       // 6 · only the U drops in from the top, bringing the character with it
       r.character.current!.style.opacity = '1';
@@ -194,22 +204,26 @@ export default function Home({ config }: { config: SiteConfig }) {
       await pause(700);
       tracked = true; setTracking(true);
       // hero text and projects fade in where they sit
-      const parts = '.hero .w, .hero p, .hero .btn, .proj-wrap h2, .proj-wrap li';
+      const parts = '.hero .badge, .hero .w, .hero p, .hero .btn, .proj-wrap h2, .proj-wrap li';
       utils.set(parts, { opacity: 0 });
       animate(r.curtain.current!, { opacity: [0, 1], duration: 500, ease: 'outQuad' });
+      // the page below (first strip included) shows only now, with the hero text
+      animate(r.after.current!, { opacity: [0, 1], duration: 700, ease: 'outQuad' });
       animate(parts, { opacity: [0, 1], translateY: [24, 0], duration: 700, ease: 'outCubic', delay: stagger(55) });
       await pause(700);
       unlock();
     }
 
-    // #contact sits inside the fixed .after, so the browser can't jump to it: scroll to where it lands instead.
-    const toContact = (e: MouseEvent) => {
-      if (!(e.target as Element).closest?.('a[href="#contact"]')) return;
+    // Sections sit inside the fixed .after, so the browser can't jump to them: scroll to where they land instead.
+    const toSection = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.('a[href^="#"]');
+      if (!a || e.defaultPrevented) return;
+      const t = sectionTop(a.getAttribute('href')!.slice(1) || 'top');
+      if (t === null) return;
       e.preventDefault();
-      const c = document.getElementById('contact')?.closest<HTMLElement>('.cf');
-      if (c) scrollTo({ top: r.ghost.current!.offsetTop + c.offsetTop });
+      scrollTo({ top: t });
     };
-    document.addEventListener('click', toContact);
+    document.addEventListener('click', toSection);
     const ro = new ResizeObserver(() => { r.ghost.current!.style.height = `${r.after.current!.offsetHeight}px`; dirty = true; });
     ro.observe(r.after.current!);
     addEventListener('scroll', onScroll, { passive: true });
@@ -217,12 +231,15 @@ export default function Home({ config }: { config: SiteConfig }) {
     raf = requestAnimationFrame(loop);
     play().catch((e) => { if (e !== STOP) throw e; });
     return () => {
-      alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('click', toContact);
+      alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener('click', toSection);
       removeEventListener('scroll', onScroll); removeEventListener('resize', onResize);
     };
   }, [config.site.prompt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { hero, character, nav, site } = config;
+  const strips = (place: string) => (
+    <div className="strips">{config.tools.filter((s) => s.place === place).map((s) => <ToolStrip key={s.label} strip={s} />)}</div>
+  );
 
   return (
     <>
@@ -230,10 +247,13 @@ export default function Home({ config }: { config: SiteConfig }) {
         <canvas className="ascii dark" ref={r.dark} />
       </div>
 
-      {/* Inside the U: the same field in black on white, and the character. Clipped to the U shape. */}
+      {/* Inside the U: the same field in black on white, clipped to the U shape. */}
       <div className="inside" ref={r.inside}>
         <canvas className="ascii light" ref={r.light} aria-hidden="true" />
-        <Character ref={r.character} folder={character.folder} tracking={tracking} onReady={onCharacterReady} />
+      </div>
+      {/* The character sits over the clip, so his laptop can reach past the U floor. */}
+      <div className="charlayer">
+        <Character ref={r.character} folder={character.folder} follow={character.follow} wakePx={character.wake_px} tracking={tracking} onReady={onCharacterReady} />
       </div>
 
       <div className="intro" ref={r.intro} aria-hidden="true">
@@ -246,19 +266,22 @@ export default function Home({ config }: { config: SiteConfig }) {
       </div>
 
       <div className="curtain" ref={r.curtain}>
-        <section className="col glass hero" ref={r.hero} aria-label="Introduction">
+        <section className="col hero" ref={r.hero} aria-label="Introduction">
+          <span className="badge"><Bolt />{hero.badge}</span>
           <h1><Headline text={hero.headline} /></h1>
           <p>{hero.text}</p>
           <div className="btns">
-            {hero.buttons.map((b) => <a key={b.label} className={`btn ${b.style}`} href={b.href}>{b.label}</a>)}
+            {hero.buttons.map((b) => (
+              <a key={b.label} className={`btn ${b.style}`} href={b.href}>{b.style === 'ghost' && <Calendar />}{b.label}</a>
+            ))}
           </div>
         </section>
-        <div className="col glass proj-wrap" ref={r.proj}>
+        <div className="col proj-wrap" ref={r.proj}>
           <Projects config={config} id="proj-h" />
         </div>
       </div>
 
-      <nav className="nav" aria-label="Main">
+      <nav className="tabs" ref={r.links} aria-label="Main">
         <a className="navlogo" ref={r.logo} href="#" aria-label={site.title}>
           {site.logo.map((line, i) => (
             <span className="ln" key={i} aria-hidden="true">
@@ -268,29 +291,25 @@ export default function Home({ config }: { config: SiteConfig }) {
             </span>
           ))}
         </a>
-        <div className="links" ref={r.links}>
-          {nav.map((l) => <a key={l.label} href={l.href}>{l.label}</a>)}
-        </div>
+        <TabBar items={nav} />
       </nav>
 
       <div className="spacer" aria-hidden="true" />
-      {/* Holds the page's scroll height and the #work anchor; .after itself is fixed and moved in drawCurtain. */}
-      <div className="after-ghost" id="work" ref={r.ghost} />
+      {/* Holds the page's scroll height; .after itself is fixed and moved in drawCurtain. */}
+      <div className="after-ghost" ref={r.ghost} />
       <main className="after" ref={r.after}>
         <div className="mob">
           <h2><Headline text={hero.headline} /></h2>
           <p>{hero.text}</p>
           <Projects config={config} id="proj-h-mob" />
         </div>
-        <div className="strips">
-          {config.tools.filter((s) => s.place === 'landing').map((s) => <ToolStrip key={s.label} strip={s} />)}
-        </div>
+        {strips('landing')}
         <Work config={config} />
+        {strips('projects')}
         <Skills config={config} />
-        <div className="strips">
-          {config.tools.filter((s) => s.place === 'projects').map((s) => <ToolStrip key={s.label} strip={s} />)}
-        </div>
+        {strips('skills')}
         <Terminal config={config} />
+        {strips('code')}
         <Certs config={config} />
         <Contact config={config} />
       </main>

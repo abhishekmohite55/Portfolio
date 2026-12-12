@@ -19,6 +19,8 @@ colors:
   ink: "#F4F3EE" # main text on the curtain
   muted: "#C4C4C8" # secondary text on the curtain
   light: "#F4F3EE" # intro text (prompt, role)
+  accent: "#C6FF3D" # tertiary colour, neon lime: the role pill, "Book a call", the "+" marks
+  accent_soft: "#E3FF9E" # lighter lime: "Book a call" on hover
   aurora: # the three drifting lights behind the character
     - "#BDBDBD"
     - "#E2E2E2"
@@ -39,26 +41,39 @@ aurora:
 character:
   # Sprite sheets (copied from site/public/assets) and their meta.json live in public/character.
   folder: /character
+  height: 0.56 # character height as a share of the screen height (was 0.62)
+  follow: 22 # how fast the head turns to the mouse; lower = slower, more delay (was 42)
+  wake_px: 60 # px the mouse must move before the head leaves the typing loop
+
+# Sizes on the landing and the page below.
+layout:
+  scale: 0.88 # 1 = original size. Shrinks text, buttons and cards (not the strips, nav or character)
+  backdrop_width: 0.30 # width of the white U as a share of the screen width (was 0.346)
+  ascii_dark: 0.22 # opacity of the ASCII field on black (was 0.35)
+  ascii_light: 0.25 # opacity of the ASCII field inside the white U (was 0.35)
+  hover_delay_ms: 120 # wait before a card reacts to the mouse
 
 hero:
   # Wrap words in *stars* to set them in the italic serif.
-  headline: "I build *AI products* end to end, *from model to cloud.*"
-  text: "Tools that solve a real problem, not demos. AI that runs in the real world: on roads, in exam halls, on your photo library."
+  badge: "Developer × Engineer" # the glass pill above the headline (shown in capitals)
+  # A new line in the text starts a new line on the page.
+  headline: "I build *AI products*\nend to end,\n*from model to cloud.*"
+  text: "Tools that solve a real problem, not demos.\nAI that runs in the real world."
   buttons:
     - label: Get in touch
       href: "#contact"
       style: primary
-    - label: Schedule a meeting
+    - label: Book a call
       href: "#contact"
-      style: ghost
+      style: ghost # a text button with a calendar icon, in the accent colour
 
-nav:
-  - label: Work
-    href: "#work"
-  - label: About
-    href: "#about"
-  - label: Contact
-    href: "#contact"
+nav: # the glass tab bar at the top; href: a section id ("#top" is the landing); icon: home, projects, skills, code, certs, contact
+  - { label: Home, icon: home, href: "#top" }
+  - { label: Projects, icon: projects, href: "#projects" }
+  - { label: Skills, icon: skills, href: "#skills" }
+  - { label: Code, icon: code, href: "#code" }
+  - { label: Certs, icon: certs, href: "#certs" }
+  - { label: Contact, icon: contact, href: "#contact" }
 
 # Status of a project decides its dot colour and its label.
 statuses:
@@ -68,25 +83,28 @@ statuses:
   dev:
     label: In development
     color: "#F59E0B"
+  code:
+    label: Source on GitHub
+    color: "#8A8A90"
 
 projects:
-  heading: Building right now
+  heading: "~ BUILDING RIGHT NOW ~"
   items:
     - name: CarLens
-      note: Used-car price from a walkaround video
+      note: Multi-stage LLM pipeline · damage check · fair price
       status: live
       href: https://github.com/abhishekmohite55/CarLens
     - name: PixSift
-      note: Smart photo de-duplication
-      status: live
+      note: Find duplicates · keep the best · free up the space
+      status: code
       href: https://github.com/abhishekmohite55/PixSift
     - name: Square 1
-      note: "TODO: one-line description" # placeholder, replace with the real line
+      note: Orders · inventory management · 3D-print store
       status: dev
-      href: "#work"
+      href: "#projects"
 
 # Tool strips (stage 2). Each strip is a glass band that runs from its label to the right edge.
-# place: where the strip sits. landing = right after the landing, projects = after Projects and Skills (before Code snapshot).
+# place: the section the strip sits under: landing, projects, skills or code (owner, 12 Dec: one strip under each of the first 4 sections).
 # direction: left or right. speed: pixels per second.
 # logo: a file in public/logos (without .svg). Colours are baked into each file; edit the file to change one.
 # Logo sources: Simple Icons (CC0), Devicon (MIT; Zustand, Framer Motion, Playwright),
@@ -118,7 +136,7 @@ tools:
       - { name: "OpenRouter", logo: openrouter }
       - { name: "MLflow", logo: mlflow }
   - label: Cloud and DevOps
-    place: landing
+    place: projects
     direction: right
     speed: 30
     items:
@@ -139,7 +157,7 @@ tools:
       - { name: "Bedrock", logo: bedrock }
       - { name: "Systems Manager", logo: systems-manager }
   - label: Backend and data
-    place: projects
+    place: skills
     direction: left
     speed: 26
     items:
@@ -160,7 +178,7 @@ tools:
       - { name: "Supabase", logo: supabase }
       - { name: "Firebase", logo: firebase }
   - label: Frontend
-    place: projects
+    place: code
     direction: right
     speed: 42
     items:
@@ -187,7 +205,7 @@ work:
   projects:
     - name: PixSift
       hint: Smart photo de-duplication
-      status: live
+      status: code
       desc: A local app that finds exact copies, near-duplicates and look-alike photos, lets you review them before anything moves, and sends extras to a quarantine folder with one-click restore.
       tools:
         - { name: Python, role: Language }
@@ -245,7 +263,7 @@ work:
           - { name: GitHub Actions, logo: github-actions }
     - name: GlideIt
       hint: Your codebase as an interactive map
-      status: live
+      status: code
       desc: A command-line tool that reads Python and React code and turns it into an offline, interactive map of what calls what, laid out in clean layers.
       tools:
         - { name: Tree-sitter, role: Parser }
@@ -296,7 +314,7 @@ work:
           - { name: Vercel, logo: vercel }
     - name: AI Proctoring
       hint: Exam integrity with computer vision
-      status: live
+      status: code
       desc: "Watches the webcam during an online exam and flags cheating in real time: who is there, where they look, and what is on the desk, with live alerts on a dashboard."
       tools:
         - { name: OpenCV, role: Vision }
@@ -323,7 +341,7 @@ work:
           - { name: Flask, logo: flask }
     - name: Driver Drowsiness
       hint: Real-time drowsiness alarm
-      status: live
+      status: code
       desc: A webcam app that watches the driver's eyes, builds a drowsiness score while they stay closed and sounds an alarm before it is too late. College project; I designed and built the full system.
       tools:
         - { name: OpenCV, role: Eye finder }
@@ -491,6 +509,101 @@ terminal:
     @@@@@|    ">@@@@@@@@@@@@@______/@@@@@@@_________/@@@____@@@\____@@@
     @@@@@\    /@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
     @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+  # Code snapshots (12 Dec, from code-viewer-demo.html): one card each, right of the terminal.
+  # The card shows `vim +<start> <file>` with a copy button; only that exact command opens vim (q quits).
+  # code: the real lines from the file, starting at line `start`; total: the file's line count (for vim's %).
+  snaps:
+    - project: PixSift
+      file: pixsift/embed.py
+      start: 134
+      total: 192
+      title: "CLIP embeddings in batches"
+      text: "Worker threads read and resize photos while the GPU embeds the batch before. The run times both sides on their own: 115.8 images/s on the GPU alone, 33.7 images/s end to end on a GTX 1050 Ti. Reading from disk is the bottleneck."
+      tags: [Python, PyTorch, CLIP]
+      code: |2-
+            batch, read_wait, since_save, stopped = _Batch(), 0.0, 0, False
+            results = _read_all(todo, lambda r: _read_one(r, preprocess, have), config.WORKERS)
+            for done in range(1, len(todo) + 1):
+                t = time.perf_counter()
+                row, sha, tensor, error = next(results)
+                read_wait += time.perf_counter() - t
+                if error:
+                    batch.errors.append((row.id, error))
+                elif not row.sha256:
+                    batch.hashes.append((row.id, sha))
+                if tensor is not None and sha not in have:
+                    have.add(sha)  # set from this thread only; readers just look it up
+                    batch.tensors.append(tensor)
+                    batch.shas.append(sha)
+                if len(batch.tensors) >= config.CLIP_BATCH_SIZE:
+                    batch.run_gpu(image_vectors)
+                since_save += 1
+                if since_save >= config.CLIP_COMMIT_EVERY:
+                    batch.run_gpu(image_vectors)
+                    batch.save(engine)
+                    since_save = 0
+                if tracker:
+                    tracker.done_one("embed", row.path)
+                if progress and (done % 50 == 0 or done == len(todo)):
+                    progress("embed", done, len(todo))
+                if tracker and tracker.stop_requested:
+                    stopped = True
+                    break
+            results.close()  # on Stop: drop files not started yet (running reads finish)
+            batch.run_gpu(image_vectors)
+            batch.save(engine)
+
+            times = {"seconds_embed": time.perf_counter() - t0, "seconds_embed_read": read_wait,
+                     "seconds_embed_gpu": batch.gpu_seconds, "images_embedded": batch.embedded}
+            if batch.embedded:  # keep the last real measurement when nothing new was embedded
+                save_embed_times(engine, scan_id, times)
+            if stopped:
+    - project: CarLens
+      file: backend/app/graph.py
+      start: 173
+      total: 210
+      title: "A pipeline that resumes"
+      text: "10 LangGraph steps in a fixed order, checkpointed in Postgres. A failed step stops the run there and records why; resume starts again at that step, not from the top. The confirm step pauses until the user answers."
+      tags: [LangGraph, FastAPI, Postgres]
+      code: |2-
+        def _invoke_graph(run_id: str, graph_input) -> None:
+            config = {"configurable": {"thread_id": run_id}}
+            try:
+                get_graph().invoke(graph_input, config=config)
+            except Exception as exc:
+                _glog.exception("graph.invoke failed for %s: %s", run_id, exc)
+                append_event(run_id, "pipeline", "run_done", {"status": "failed", "error": f"Pipeline error: {exc}"})
+                return
+            if is_paused(run_id):
+                return
+            values = get_graph().get_state(config).values
+            failed = next((n for n in ORDER if values.get(f"{n}_status") == "failed"), None)
+            if failed:  # stop here, nothing after it runs; POST /resume starts again at this node
+                ev = node_result(run_id, failed)
+                error = ((ev or {}).get("data") or {}).get("error") or f"{failed} did not finish"
+                append_event(run_id, "pipeline", "run_done", {"status": "failed", "failed_at": failed, "error": error})
+            else:  # complete only when the report is done; partial = ended early (dev.stop_after)
+                status = "complete" if values.get("report_status") == "done" else "partial"
+                append_event(run_id, "pipeline", "run_done", {"status": status})
+
+
+        def _start_state(run_id: str, start_at: str) -> dict:
+            return {"run_id": run_id, "start_at": start_at, **{f"{n}_status": "waiting" for n in ORDER}}
+
+
+        def run_graph(run_id: str) -> None:
+            start_vin_details(run_id)  # stage U4: US vehicle details next to locate → verify (no-op for India)
+            _invoke(run_id, _start_state(run_id, "locate"))
+
+
+        def resume_from(run_id: str, node: str) -> None:
+            """Run the pipeline from `node` to the end (through the confirm pause when it is ahead)."""
+            start_vin_details(run_id)  # stage U4: only when a US run has no vehicle details yet
+            _invoke(run_id, _start_state(run_id, node))
+
+
+        def resume_graph(run_id: str, answer: dict) -> None:
+            _invoke(run_id, Command(resume=answer))
 
 # Stage 5: the Certifications section, after Code snapshot (from certifications-demo.html).
 # Real data only, from his résumé and AWS certificates. Badges are the official Credly images in public/certs/.

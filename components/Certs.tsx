@@ -6,7 +6,7 @@ import Headline from './Headline';
 export default function Certs({ config }: { config: SiteConfig }) {
   const { certs } = config;
   return (
-    <section className="certs" aria-label="Certifications">
+    <section className="certs" id="certs" aria-label="Certifications">
       <p className="eyebrow">{certs.eyebrow}</p>
       <h2><Headline text={certs.heading} /></h2>
       <div className="ct-grid">

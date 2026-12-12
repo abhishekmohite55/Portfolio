@@ -39,7 +39,7 @@ export default function Work({ config }: { config: SiteConfig }) {
   };
 
   return (
-    <section className="work" aria-label="Projects">
+    <section className="work" id="projects" aria-label="Projects">
       <div className="work-head">
         <div>
           <p className="eyebrow">{work.eyebrow}</p>
@@ -55,22 +55,28 @@ export default function Work({ config }: { config: SiteConfig }) {
           <ProjectCard key={p.name} project={p} statusColor={statuses[p.status].color} statusLabel={statuses[p.status].label} />
         ))}
       </div>
-      <div className="wband">
-        {work.band.map((b, i) =>
-          'skills' in b ? (
-            <div key={i} className="skills">
-              {Object.entries(b.skills).map(([kind, list], j) => (
-                <Fragment key={kind}>
-                  {j ? <em aria-hidden="true">/</em> : null}
-                  <p><b>{list.length}</b><span>{kind}</span></p>
-                </Fragment>
-              ))}
-            </div>
-          ) : (
-            <div key={i}><b>{b.value}</b><span>{b.label}</span></div>
-          ),
-        )}
-      </div>
     </section>
+  );
+}
+
+// The stats band (config.yaml work: band). Shown at the foot of the Skills section, right above its strip (owner, 12 Dec).
+export function Band({ config: { work } }: { config: SiteConfig }) {
+  return (
+    <div className="wband">
+      {work.band.map((b, i) =>
+        'skills' in b ? (
+          <div key={i} className="skills">
+            {Object.entries(b.skills).map(([kind, list], j) => (
+              <Fragment key={kind}>
+                {j ? <em aria-hidden="true">/</em> : null}
+                <p><b>{list.length}</b><span>{kind}</span></p>
+              </Fragment>
+            ))}
+          </div>
+        ) : (
+          <div key={i}><b>{b.value}</b><span>{b.label}</span></div>
+        ),
+      )}
+    </div>
   );
 }

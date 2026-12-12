@@ -5,19 +5,19 @@
 .cf{--line:rgba(255,255,255,.14);--fill:rgba(255,255,255,.06);--pad:clamp(18px,2.6vh,30px);--padx:clamp(24px,2.8vw,48px);--cal:clamp(240px,calc(100svh - 472px),420px);
   min-height:100svh;display:flex;flex-direction:column;margin:0 calc(-1 * clamp(20px,6vw,96px))}
 /* Heading on the left gutter like every other section; only the card is centred. */
-.contact{flex:1;display:flex;flex-direction:column;justify-content:center;padding:clamp(58px,7vh,80px) clamp(20px,6vw,96px) clamp(14px,2.4vh,36px)} /* top clears the fixed nav logo */
+.contact{flex:1;display:flex;flex-direction:column;justify-content:safe center;padding:88px clamp(20px,6vw,96px) clamp(14px,2.4vh,36px)} /* top clears the fixed nav logo */
 .cf-wrap{width:100%}
 .contact .eyebrow{margin:0 0 clamp(6px,1.2vh,14px);font:400 12px var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.contact h2{margin:0 0 clamp(14px,2.6vh,32px);font-weight:600;font-size:clamp(28px,min(3.4vw,5.2vh),56px);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
+.contact h2{margin:0 0 clamp(14px,2.6vh,32px);font-weight:600;font-size:clamp(34px,3.4vw,58px);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
 .contact h2 em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em;text-transform:none;margin-left:.15em}
 .contact p{margin:0;max-width:none}
 
 /* Glass card, same recipe as the project and cert cards. */
 .cf-card{position:relative;width:fit-content;max-width:100%;margin:0 auto;display:grid;grid-template-columns:auto minmax(320px,420px);border-radius:22px;isolation:isolate;
-  background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));box-shadow:0 0 0 1.5px rgba(255,255,255,.24),0 12px 40px -8px rgba(0,0,0,.6);
-  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03)),rgba(10,10,12,.9);box-shadow:0 0 0 1.5px rgba(255,255,255,.24),0 12px 40px -8px rgba(0,0,0,.6);
+  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 .cf-card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;pointer-events:none;
-  background:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,0) 40%,rgba(255,255,255,0) 60%,rgba(255,255,255,.25));
+  background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,0) 35%,rgba(255,255,255,0) 65%,rgba(255,255,255,.35));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .cf-card h3{margin:0 0 12px;font:600 17px/1.2 var(--font-sans);color:var(--ink)}
 .contact .cf-sub{margin:-8px 0 12px;font-size:12px;line-height:1.5;color:var(--muted)}
