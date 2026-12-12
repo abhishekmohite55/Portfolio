@@ -751,3 +751,11 @@ footer:
   items: ["⎇ main ✓", "Python · TypeScript"]
   status: "2 live apps · 6 projects" # keep in step with work: band
   copyright: "© 2026 Abhishek Mohite"
+  # Icons in the middle of the footer (owner, 13 Dec). kind sets the icon: linkedin, github, email, phone or instagram.
+  # label is read by screen readers and shown on hover.
+  socials:
+    - { kind: linkedin, label: LinkedIn, href: "https://www.linkedin.com/in/abhishekmohite9309" }
+    - { kind: github, label: GitHub, href: "https://github.com/abhishekmohite55" }
+    - { kind: email, label: Email, href: "mailto:abhishekmohite55@gmail.com" }
+    - { kind: phone, label: Phone, href: "tel:+919022325597" }
+    - { kind: instagram, label: Instagram, href: "https://www.instagram.com/abhishek.mohite_55/" }
