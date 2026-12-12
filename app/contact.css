@@ -2,7 +2,7 @@
    Heading to footer fit one screen: the calendar is a square sized from the screen height.
    Every class starts with cf- (the section is .contact) so nothing clashes. */
 .after:has(.cf){padding-bottom:0}
-.cf{--line:rgba(255,255,255,.14);--fill:rgba(255,255,255,.06);--pad:clamp(18px,2.6vh,30px);--padx:clamp(24px,2.8vw,48px);--cal:clamp(240px,calc(100svh - 472px),420px);
+.cf{--line:rgba(255,255,255,.14);--pad:clamp(18px,2.6vh,30px);--padx:clamp(24px,2.8vw,48px);--cal:clamp(240px,calc(100svh - 472px),420px);
   min-height:100svh;display:flex;flex-direction:column;margin:0 calc(-1 * clamp(20px,6vw,96px))}
 /* Heading on the left gutter like every other section; only the card is centred. */
 .contact{flex:1;display:flex;flex-direction:column;justify-content:safe center;padding:88px clamp(20px,6vw,96px) clamp(14px,2.4vh,36px)} /* top clears the fixed nav logo */
@@ -12,8 +12,8 @@
 .contact h2 em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em;text-transform:none;margin-left:.15em}
 .contact p{margin:0;max-width:none}
 
-/* Glass card, same recipe as the project and cert cards. */
-.cf-card{position:relative;width:fit-content;max-width:100%;margin:0 auto;display:grid;grid-template-columns:auto minmax(320px,420px);border-radius:22px;isolation:isolate;
+/* Glass card, same recipe as the project and cert cards. Both columns hug their content, so the gap beside the divider is equal. */
+.cf-card{position:relative;width:fit-content;max-width:100%;margin:0 auto;display:grid;grid-template-columns:auto auto;border-radius:22px;isolation:isolate;
   background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03)),rgba(10,10,12,.9);box-shadow:0 0 0 1.5px rgba(255,255,255,.24),0 12px 40px -8px rgba(0,0,0,.6);
   -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 .cf-card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;pointer-events:none;
@@ -22,13 +22,12 @@
 .cf-card h3{margin:0 0 12px;font:600 17px/1.2 var(--font-sans);color:var(--ink)}
 .contact .cf-sub{margin:-8px 0 12px;font-size:14px;line-height:1.5;color:var(--muted)}
 
-/* Top row: the ways to reach him, one line across the card. */
-.cf-ways{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;margin:0;padding:var(--pad) var(--padx);list-style:none;border-bottom:1px solid var(--line)}
-.cf-ways li{flex:1 1 auto}
-.cf-ways a{display:flex;align-items:center;gap:12px;min-height:46px;padding:5px 16px 5px 5px;border-radius:14px;color:var(--ink);text-decoration:none;
-  background:var(--fill);font-size:16px;white-space:nowrap;transition:background .2s}
-.cf-ico{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.09)}
-.cf-ico svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* Top row: the ways to reach him, real logos, one close group in the centre. */
+.cf-ways{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 32px;margin:0;padding:var(--pad) var(--padx);list-style:none;border-bottom:1px solid var(--line)}
+.cf-ways li{flex:none}
+.cf-ways a{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);text-decoration:none;font-size:15px;white-space:nowrap}
+.cf-ico{flex:none;display:flex}
+.cf-ico svg{width:23px;height:23px}
 /* a little wider than tall: more side padding than top and bottom */
 .cf-sec{padding:var(--pad) var(--padx)}
 .cf-sec+.cf-sec{border-left:1px solid var(--line);display:flex;flex-direction:column}
@@ -48,24 +47,30 @@
 .cf-day[aria-pressed=true]{font-weight:600;background:linear-gradient(135deg,rgba(255,255,255,.34),rgba(255,255,255,.08));
   box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5),inset 0 1px 1px rgba(255,255,255,.6),0 6px 18px -4px rgba(0,0,0,.7)}
 
-/* Inputs and form: the message box grows so both columns end together. */
+/* Inputs. The boxed style is for the typed date; the form below turns it into lines. */
 .cf-card input,.cf-card textarea{width:100%;min-height:44px;padding:10px 14px;border:0;border-radius:12px;background:rgba(0,0,0,.35);color:var(--ink);
   font:16px var(--font-text);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .2s}
 .cf-card input:focus,.cf-card textarea:focus{outline:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
 .cf-card input[aria-invalid=true]{box-shadow:inset 0 0 0 1px #ff6b6b}
 .cf-date{width:var(--cal) !important;margin-top:12px;letter-spacing:.04em}
-.cf-form{flex:1;display:flex;flex-direction:column;gap:8px}
-.cf-form label{display:grid;gap:5px;font-size:14px;color:var(--muted)}
+/* Form: one ruled list, label on the left, answer on the right. The message grows so both columns end together. */
+.cf-form{flex:1;display:flex;flex-direction:column;width:max(var(--cal),340px)}
+.cf-form label{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:8px;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted);transition:border-color .2s}
 .cf-form label em{font-style:normal;color:var(--ink)}
-.cf-grow{flex:1;grid-template-rows:auto 1fr}
-.cf-form textarea{min-height:64px;resize:none}
-.cf-send{display:flex;align-items:center;gap:14px}
-.cf-btn{flex:none;height:44px;padding:0 20px;border:0;border-radius:999px;font:500 15px var(--font-sans);background:var(--ink);color:#000;cursor:pointer;transition:background .2s,transform .15s}
+.cf-form label.cf-grow{flex:1;grid-template-columns:1fr;grid-template-rows:auto 1fr;align-items:stretch;gap:4px;padding-top:14px}
+.cf-card .cf-form input,.cf-card .cf-form textarea{padding:0;border-radius:0;background:none;box-shadow:none;outline:0}
+.cf-form label input{min-height:48px}
+.cf-form label textarea{min-height:64px;resize:none}
+/* the line is the focus and error mark */
+.cf-form label:focus-within{border-color:var(--ink);color:var(--ink)}
+.cf-form label:has([aria-invalid=true]){border-color:#ff6b6b}
+.cf-send{display:flex;align-items:center;margin-top:16px}
+.cf-btn{flex:1;height:44px;padding:0 20px;border:0;border-radius:999px;font:500 15px var(--font-sans);background:var(--ink);color:#000;cursor:pointer;transition:background .2s,transform .15s}
 .cf-btn:active{transform:scale(.97)}.cf-btn[aria-disabled]{cursor:default}.contact .cf-btn[data-status=sent]{background:#22C55E}
-.contact .cf-msg{margin:0}.cf-bang{color:#ff6b6b;font:700 20px var(--font-sans);cursor:help}
-.cf a:focus-visible,.cf button:focus-visible,.cf input:focus-visible,.cf textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.contact .cf-msg{margin:0}.cf-bang{margin-left:14px;color:#ff6b6b;font:700 20px var(--font-sans);cursor:help}
+.cf a:focus-visible,.cf button:focus-visible,.cf .cf-date:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (hover:hover) and (pointer:fine){
-  .cf-ways a:hover{background:rgba(255,255,255,.11)}
+  .cf-ways a:hover{text-decoration:underline;text-underline-offset:4px}
   .cf-nav:hover:not(:disabled),.cf-day:hover:not(:disabled):not([aria-pressed=true]){background:rgba(255,255,255,.08)}
   .cf-btn:hover{background:#fff}
 }
@@ -80,15 +85,15 @@
 
 /* Short laptop screens: drop the small print so the frame still fits. */
 @media (max-height:770px) and (min-width:761px){
-  .cf{--pad:14px;--padx:clamp(20px,2.4vw,36px)}.contact .eyebrow,.contact .cf-sub{display:none}.cf-ways a{min-height:42px}
-  .cf-form{gap:5px}.cf-form textarea{min-height:40px}.cf-card h3{margin-bottom:8px}.contact h2{margin-bottom:12px}
+  .cf{--pad:14px;--padx:clamp(20px,2.4vw,36px)}.contact .eyebrow,.contact .cf-sub{display:none}.cf-ways{column-gap:14px}.cf-ways a{gap:7px}
+  .cf-form label input{min-height:40px}.cf-form label.cf-grow{padding-top:10px}.cf-form label textarea{min-height:40px}.cf-send{margin-top:12px}.cf-card h3{margin-bottom:8px}.contact h2{margin-bottom:12px}
 }
 /* Phones: everything stacks (this screen scrolls). */
 @media (max-width:760px){
   .cf{--padx:20px;--cal:min(calc(100vw - 2 * clamp(20px,6vw,96px) - 40px),380px)}
   .cf-card{width:100%;grid-template-columns:minmax(0,1fr)}
-  .cf-ways{flex-direction:column}
+  .cf-ways{flex-direction:column;gap:0}.cf-form{width:100%}
   .cf-sec+.cf-sec{border-left:0;border-top:1px solid var(--line)}
-  .cf-form textarea{min-height:110px}.cf-top{margin-left:0}
+  .cf-form label textarea{min-height:110px}.cf-top{margin-left:0}
 }
 @media (prefers-reduced-motion:reduce){.cf *{transition:none !important;animation:none !important}}

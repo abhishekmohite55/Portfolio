@@ -11,10 +11,22 @@ import { SendButton, type SendStatus } from './ui/xevrion-send-button';
 // The key comes from NEXT_PUBLIC_WEB3FORMS_KEY (.env.local here, Vercel's settings live), never from the repo.
 // It is public by design: it can only send to that one inbox. A hidden "botcheck" box is the spam honeypot.
 
-const ICON: Record<string, string> = {
-  email: 'M3 6h18v12H3zM3 7l9 6 9-6',
-  linkedin: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7',
-  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
+// Real logos (owner, 13 Dec): Gmail, LinkedIn, and a plain blue phone. Each path is [colour, shape].
+const ICON: Record<string, { box: string; paths: [string, string][] }> = {
+  email: { box: '52 42 88 66', paths: [
+    ['#4285f4', 'M58 108h14V74L52 59v43c0 3.32 2.69 6 6 6'],
+    ['#34a853', 'M120 108h14c3.32 0 6-2.69 6-6V59l-20 15'],
+    ['#fbbc04', 'M120 48v26l20-15v-8c0-7.42-8.47-11.65-14.4-7.2'],
+    ['#ea4335', 'M72 74V48l24 18 24-18v26L96 92'],
+    ['#c5221f', 'M52 51v8l20 15V48l-5.6-4.2c-5.94-4.45-14.4-.22-14.4 7.2'],
+  ] },
+  linkedin: { box: '0 0 24 24', paths: [
+    ['#fff', 'M2 2h20v20H2z'],
+    ['#0a66c2', 'M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z'],
+  ] },
+  phone: { box: '3 3 18 18', paths: [
+    ['#4285f4', 'M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z'],
+  ] },
 };
 const WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const fmtM = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
@@ -123,7 +135,7 @@ export default function Contact({ config }: { config: SiteConfig }) {
                 return (
                   <li key={l.kind}>
                     <a href={l.href} aria-label={`${l.kind}: ${l.value}`} {...(ext ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-                      <span className="cf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[l.kind]} /></svg></span>
+                      <span className="cf-ico"><svg viewBox={ICON[l.kind]?.box} aria-hidden="true">{ICON[l.kind]?.paths.map(([fill, d]) => <path key={d} fill={fill} d={d} />)}</svg></span>
                       <span>{l.value}</span>
                     </a>
                   </li>
@@ -133,7 +145,7 @@ export default function Contact({ config }: { config: SiteConfig }) {
 
             <div className="cf-sec">
               <h3>Schedule a meeting</h3>
-              <p className="cf-sub">{picked ? `Meeting on ${fmtS.format(picked)}. Add your email in the form.` : 'Pick or type a day, then send the form.'}</p>
+              <p className="cf-sub">{picked ? `${fmtS.format(picked)}, email needed` : 'Pick or type a day.'}</p>
               {/* Always 6 week rows, so the square never changes size between months. */}
               <div className="cf-cal" role="group" aria-label="Choose a day">
                 <div className="cf-cal-top">
