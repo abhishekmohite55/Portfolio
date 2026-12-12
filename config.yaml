@@ -509,6 +509,101 @@ terminal:
     @@@@@|    ">@@@@@@@@@@@@@______/@@@@@@@_________/@@@____@@@\____@@@
     @@@@@\    /@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
     @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+  # Code snapshots (12 Dec, from code-viewer-demo.html): one card each, right of the terminal.
+  # The card shows `vim +<start> <file>` with a copy button; only that exact command opens vim (q quits).
+  # code: the real lines from the file, starting at line `start`; total: the file's line count (for vim's %).
+  snaps:
+    - project: PixSift
+      file: pixsift/embed.py
+      start: 134
+      total: 192
+      title: "CLIP embeddings in batches"
+      text: "Worker threads read and resize photos while the GPU embeds the batch before. The run times both sides on their own: 115.8 images/s on the GPU alone, 33.7 images/s end to end on a GTX 1050 Ti. Reading from disk is the bottleneck."
+      tags: [Python, PyTorch, CLIP]
+      code: |2-
+            batch, read_wait, since_save, stopped = _Batch(), 0.0, 0, False
+            results = _read_all(todo, lambda r: _read_one(r, preprocess, have), config.WORKERS)
+            for done in range(1, len(todo) + 1):
+                t = time.perf_counter()
+                row, sha, tensor, error = next(results)
+                read_wait += time.perf_counter() - t
+                if error:
+                    batch.errors.append((row.id, error))
+                elif not row.sha256:
+                    batch.hashes.append((row.id, sha))
+                if tensor is not None and sha not in have:
+                    have.add(sha)  # set from this thread only; readers just look it up
+                    batch.tensors.append(tensor)
+                    batch.shas.append(sha)
+                if len(batch.tensors) >= config.CLIP_BATCH_SIZE:
+                    batch.run_gpu(image_vectors)
+                since_save += 1
+                if since_save >= config.CLIP_COMMIT_EVERY:
+                    batch.run_gpu(image_vectors)
+                    batch.save(engine)
+                    since_save = 0
+                if tracker:
+                    tracker.done_one("embed", row.path)
+                if progress and (done % 50 == 0 or done == len(todo)):
+                    progress("embed", done, len(todo))
+                if tracker and tracker.stop_requested:
+                    stopped = True
+                    break
+            results.close()  # on Stop: drop files not started yet (running reads finish)
+            batch.run_gpu(image_vectors)
+            batch.save(engine)
+
+            times = {"seconds_embed": time.perf_counter() - t0, "seconds_embed_read": read_wait,
+                     "seconds_embed_gpu": batch.gpu_seconds, "images_embedded": batch.embedded}
+            if batch.embedded:  # keep the last real measurement when nothing new was embedded
+                save_embed_times(engine, scan_id, times)
+            if stopped:
+    - project: CarLens
+      file: backend/app/graph.py
+      start: 173
+      total: 210
+      title: "A pipeline that resumes"
+      text: "10 LangGraph steps in a fixed order, checkpointed in Postgres. A failed step stops the run there and records why; resume starts again at that step, not from the top. The confirm step pauses until the user answers."
+      tags: [LangGraph, FastAPI, Postgres]
+      code: |2-
+        def _invoke_graph(run_id: str, graph_input) -> None:
+            config = {"configurable": {"thread_id": run_id}}
+            try:
+                get_graph().invoke(graph_input, config=config)
+            except Exception as exc:
+                _glog.exception("graph.invoke failed for %s: %s", run_id, exc)
+                append_event(run_id, "pipeline", "run_done", {"status": "failed", "error": f"Pipeline error: {exc}"})
+                return
+            if is_paused(run_id):
+                return
+            values = get_graph().get_state(config).values
+            failed = next((n for n in ORDER if values.get(f"{n}_status") == "failed"), None)
+            if failed:  # stop here, nothing after it runs; POST /resume starts again at this node
+                ev = node_result(run_id, failed)
+                error = ((ev or {}).get("data") or {}).get("error") or f"{failed} did not finish"
+                append_event(run_id, "pipeline", "run_done", {"status": "failed", "failed_at": failed, "error": error})
+            else:  # complete only when the report is done; partial = ended early (dev.stop_after)
+                status = "complete" if values.get("report_status") == "done" else "partial"
+                append_event(run_id, "pipeline", "run_done", {"status": status})
+
+
+        def _start_state(run_id: str, start_at: str) -> dict:
+            return {"run_id": run_id, "start_at": start_at, **{f"{n}_status": "waiting" for n in ORDER}}
+
+
+        def run_graph(run_id: str) -> None:
+            start_vin_details(run_id)  # stage U4: US vehicle details next to locate → verify (no-op for India)
+            _invoke(run_id, _start_state(run_id, "locate"))
+
+
+        def resume_from(run_id: str, node: str) -> None:
+            """Run the pipeline from `node` to the end (through the confirm pause when it is ahead)."""
+            start_vin_details(run_id)  # stage U4: only when a US run has no vehicle details yet
+            _invoke(run_id, _start_state(run_id, node))
+
+
+        def resume_graph(run_id: str, answer: dict) -> None:
+            _invoke(run_id, Command(resume=answer))
 
 # Stage 5: the Certifications section, after Code snapshot (from certifications-demo.html).
 # Real data only, from his résumé and AWS certificates. Badges are the official Credly images in public/certs/.

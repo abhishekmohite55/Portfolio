@@ -76,7 +76,17 @@ html::-webkit-scrollbar{display:none}
 /* Everything on the landing and the page below is drawn at config.yaml layout.scale.
    Set on the children: .col and .after are moved in px by Home.tsx, and zoom would scale that move.
    The strips stay full size so they still reach the screen edge. */
-.col > *,.after > :not(.strips):not(.work){zoom:var(--scale)} /* .work: the cards measure themselves in px and broke under zoom */
+.col > *,.mob,.sk-row,.tm-wrap,.ct-grid,.cf-card,.cf-foot{zoom:var(--scale)}
+/* Section headings (eyebrow + h2) and the Projects cards are never zoomed, so every heading is one size and starts
+   at the same left edge (owner, 12 Dec: "make the font size same across all the heading and the postions aligned to left").
+   .work: the cards measure themselves in px and broke under zoom. */
+
+/* A section with a strip under it fills one screen together with the strip, so every strip sits where the landing's
+   first strip sits: 46px tall, 24px above the foot of the screen (owner, 12 Dec). 88px on top clears the tab bar;
+   every heading starts there. */
+.work,.skl,.code{min-height:calc(100dvh - 70px);padding:88px 0 24px;display:flex;flex-direction:column}
+.certs{padding-top:88px;min-height:100dvh} /* a full screen, so Contact's heading never peeks in at its foot */
+.strips{margin-bottom:24px}
 
 /* left: hero text with the mixed headline */
 .hero{left:clamp(20px,4vw,72px);width:min(30vw,480px)}
@@ -125,7 +135,7 @@ html::-webkit-scrollbar{display:none}
 .proj b{font-weight:600;font-size:17px;letter-spacing:-.01em;color:var(--ink)}
 .proj small{grid-column:1;font-size:12px;color:var(--muted);white-space:nowrap}
 .proj small::after{content:' +';color:var(--accent)}
-.proj .dot{grid-column:2;grid-row:1/3;width:8px;height:8px;border-radius:50%;background:var(--c);animation:pulse 2s ease-out infinite}
+.proj .dot{grid-column:2;grid-row:1;align-self:center;width:8px;height:8px;border-radius:50%;background:var(--c);animation:pulse 2s ease-out infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 55%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
 @media (hover:hover) and (pointer:fine){.proj a:hover b{text-decoration:underline;text-underline-offset:3px}}
 

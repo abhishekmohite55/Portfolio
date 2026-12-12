@@ -21,7 +21,10 @@ export type WorkProject = {
 export type TerminalConfig = {
   eyebrow: string; heading: string; user: string; host: string; login: string;
   whoami: string[]; github: string; info: [string, string][]; logo: string;
+  snaps: Snap[];
 };
+// A code snapshot card: `vim +start file` opens `code` (the file's real lines from `start`) in the terminal.
+export type Snap = { project: string; file: string; start: number; total: number; title: string; text: string; tags: string[]; code: string };
 export type Cert = { name: string; issuer: string; level: string; code: string; issued: string; until: string; badge: string; href: string };
 export type Skill = { title: string; stat: string; unit: string; proof: string; tools: { name: string; role: string }[]; projects: { name: string; how: string }[] };
 export type ContactLink = { kind: 'email' | 'linkedin' | 'phone'; value: string; href: string };
@@ -76,6 +79,9 @@ export function loadConfig(): SiteConfig {
   if (!cfg.terminal?.logo) throw new Error('config.yaml: terminal.logo is missing');
   for (const row of cfg.terminal.info) {
     if (!Array.isArray(row) || row.length !== 2) throw new Error('config.yaml: each terminal.info line needs [label, value]');
+  }
+  for (const s of cfg.terminal.snaps ?? []) {
+    if (!s.code || !(s.start >= 1) || !(s.total >= s.start)) throw new Error(`config.yaml: terminal snap "${s.file}" needs code, start and total`);
   }
   for (const c of cfg.certs?.items ?? []) {
     if (!existsSync(join(root, 'public/certs', c.badge))) throw new Error(`config.yaml: no badge public/certs/${c.badge} for "${c.name}"`);

@@ -5,7 +5,7 @@
 .skl{--gutter:clamp(20px,6vw,96px);--gap:22px;--spread:24px;--card-w:clamp(280px,26vw,360px);
   --glass-fill:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
   --glass-shadow:0 0 0 1.5px rgba(255,255,255,.24),0 12px 40px -8px rgba(0,0,0,.6);--focus:var(--ink);
-  margin:0 calc(-1 * var(--gutter));padding:12vh 0}
+  margin:0 calc(-1 * var(--gutter))}
 .skl .eyebrow{margin:0 0 18px;font:400 12px var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .skl h2{margin:0;font-weight:600;font-size:clamp(34px,3.4vw,58px);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
 .skl h2 em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em;text-transform:none;margin-left:.15em}
@@ -24,7 +24,7 @@
   box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);isolation:isolate;outline:none;cursor:pointer;
   -webkit-backface-visibility:hidden;backface-visibility:hidden;-webkit-tap-highlight-color:transparent}
 /* Blur is lost inside a 3D flip on many phones (Android Chrome too), so both faces get a dark base that reads without it. */
-.sk-front{background:var(--glass-fill),rgba(10,10,10,.55)}
+.sk-front{background:var(--glass-fill),rgba(10,10,12,.9)} /* 90% dark base: only 10% of the ASCII field shows through, so text reads (owner, 12 Dec) */
 .sk-back{background:var(--glass-fill),rgba(10,10,10,.9);transform:rotateY(180deg);gap:12px}
 /* Glass edge: 2.5px diagonal gradient stroke, like the project cards. */
 .sk-face::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;pointer-events:none;
