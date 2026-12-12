@@ -4,6 +4,8 @@
 export type Shape = { a: number; b: number; y3: number; r: number };
 
 export const WIDE: Shape = { a: 0.327, b: 0.673, y3: 0.78, r: 0.075 }; // his 12 Dec screenshot (character at a desk)
+// The wide U centred on the screen, `width` a share of the screen width (config.yaml layout.backdrop_width).
+export const wideShape = (width: number): Shape => ({ ...WIDE, a: 0.5 - width / 2, b: 0.5 + width / 2 });
 export const NARROW: Shape = { a: 0.15, b: 0.85, y3: 0.6, r: 0.08 };
 export const INSET = 3; // px the walls and floor sit in from a, b and y3 (owner, 12 Dec: "shrink it by 2-4 px")
 

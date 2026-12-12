@@ -15,7 +15,7 @@ export function generateMetadata(): Metadata {
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  const { colors, fonts } = loadConfig();
+  const { colors, fonts, layout } = loadConfig();
   // config.yaml colours and fonts become CSS variables; all styles read these.
   const vars = {
     '--stage': colors.stage,
@@ -23,6 +23,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     '--ink': colors.ink,
     '--muted': colors.muted,
     '--light': colors.light,
+    '--accent': colors.accent,
+    '--accent-soft': colors.accent_soft,
+    '--scale': layout.scale,
+    '--bw': layout.backdrop_width,
+    '--ascii-light': layout.ascii_light,
+    '--hover-delay': `${layout.hover_delay_ms}ms`,
     '--font-sans': `"${fonts.sans}", system-ui, sans-serif`,
     '--font-text': `"${fonts.text}", ui-monospace, monospace`,
     '--font-serif': `"${fonts.serif}", Georgia, serif`,

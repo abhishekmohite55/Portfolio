@@ -7,7 +7,7 @@ export type NavItem = Link & { icon: string }; // icon: a key of ICONS in compon
 export type Button = Link & { style: 'primary' | 'ghost' };
 export type Status = { label: string; color: string };
 export type Project = { name: string; note: string; status: string; href: string };
-export type ToolStrip = { label: string; place: 'landing' | 'projects'; direction: 'left' | 'right'; speed: number; items: { name: string; logo: string }[] };
+export type ToolStrip = { label: string; place: 'landing' | 'projects' | 'skills' | 'code'; direction: 'left' | 'right'; speed: number; items: { name: string; logo: string }[] };
 export type WorkProject = {
   name: string;
   hint: string;
@@ -29,11 +29,12 @@ export type BandItem = { value: string; label: string } | { skills: Record<strin
 
 export type SiteConfig = {
   site: { title: string; description: string; prompt: string; name: string; role: string; logo: string[] };
-  colors: { intro: string; stage: string; curtain: string; ink: string; muted: string; light: string; aurora: [string, string, string] };
+  colors: { intro: string; stage: string; curtain: string; ink: string; muted: string; light: string; accent: string; accent_soft: string; aurora: [string, string, string] };
   fonts: { sans: string; text: string; serif: string; mono: string };
   aurora: { duration: number; intensity: number };
-  character: { folder: string };
-  hero: { headline: string; text: string; buttons: Button[] };
+  character: { folder: string; height: number; follow: number; wake_px: number };
+  layout: { scale: number; backdrop_width: number; ascii_dark: number; ascii_light: number; hover_delay_ms: number };
+  hero: { badge: string; headline: string; text: string; buttons: Button[] };
   nav: NavItem[];
   statuses: Record<string, Status>;
   projects: { heading: string; items: Project[] };
@@ -56,7 +57,7 @@ export function loadConfig(): SiteConfig {
     if (!cfg.statuses[p.status]) throw new Error(`config.yaml: project "${p.name}" has unknown status "${p.status}"`);
   }
   for (const s of cfg.tools) {
-    if (s.place !== 'landing' && s.place !== 'projects') throw new Error(`config.yaml: tool strip "${s.label}" has unknown place "${s.place}"`);
+    if (!['landing', 'projects', 'skills', 'code'].includes(s.place)) throw new Error(`config.yaml: tool strip "${s.label}" has unknown place "${s.place}"`);
     for (const it of s.items) {
       if (!logoExists(it.logo)) throw new Error(`config.yaml: no logo public/logos/${it.logo}.svg for "${it.name}"`);
     }

@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { holePath, INSET, WIDE } from './curtain.ts';
+import { holePath, INSET, WIDE, wideShape } from './curtain.ts';
+
+test('wideShape centres the opening at the given width', () => {
+  const m = wideShape(0.3);
+  assert.ok(Math.abs(m.a - 0.35) < 1e-9 && Math.abs(m.b - 0.65) < 1e-9 && m.y3 === WIDE.y3);
+});
 
 const nums = (p: string) => p.match(/-?\d+\.\d/g)!.map(Number);
 

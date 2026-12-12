@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { animate, stagger, utils } from 'animejs';
 import type { SiteConfig } from '@/lib/config';
-import { holePath, NARROW, WIDE } from '@/lib/curtain';
+import { holePath, NARROW, wideShape } from '@/lib/curtain';
 import { runAscii } from '@/lib/ascii';
 import Character from './Character';
 import Headline from './Headline';
@@ -22,7 +22,6 @@ import TabBar, { sectionTop } from './TabBar';
 // The page is never locked: scrolling during the intro skips straight to the end state.
 const TYPE_MS = 90;       // ms per typed character (plus up to 50ms jitter)
 const LOGO_MS = 45;       // ms per logo character
-const ASCII_DIM = 0.35;   // opacity of the dark ASCII field, so text on top stays readable
 const SCROLL_LAG = 0.12;   // s; smoothing of scroll so wheel steps glide
 const narrow = () => innerWidth <= 820;
 
@@ -53,6 +52,14 @@ const run = (target: Parameters<typeof animate>[0], params: Parameters<typeof an
   new Promise<void>((res) => { animate(target, { ...params, onComplete: () => res() }); });
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Small inline icons for the hero: the bolt in the role pill, the calendar on "Book a call".
+const Bolt = () => <svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor" /></svg>;
+const Calendar = () => (
+  <svg className="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+    <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" />
+  </svg>
+);
+
 // ↳ drawn as SVG: the logo font has no glyph for it. One character wide, weight matched by eye.
 function ReturnArrow() {
   return (
@@ -67,18 +74,20 @@ export default function Home({ config }: { config: SiteConfig }) {
     dark: useRef<HTMLCanvasElement>(null), light: useRef<HTMLCanvasElement>(null), inside: useRef<HTMLDivElement>(null),
     intro: useRef<HTMLDivElement>(null), pool: useRef<HTMLDivElement>(null),
     who: useRef<HTMLSpanElement>(null), name: useRef<HTMLHeadingElement>(null), role: useRef<HTMLSpanElement>(null),
-    character: useRef<HTMLDivElement>(null), logo: useRef<HTMLAnchorElement>(null), links: useRef<HTMLDivElement>(null),
+    character: useRef<HTMLDivElement>(null), logo: useRef<HTMLAnchorElement>(null), links: useRef<HTMLElement>(null),
     curtain: useRef<HTMLDivElement>(null), hero: useRef<HTMLElement>(null), proj: useRef<HTMLDivElement>(null),
     after: useRef<HTMLElement>(null), ghost: useRef<HTMLDivElement>(null),
   };
   const [tracking, setTracking] = useState(false);
   const aspect = useRef(0.9);
   const layoutRef = useRef<() => void>(() => {});
+  const ASCII_DIM = config.layout.ascii_dark; // opacity of the dark ASCII field, so text on top stays readable
+  const shape = () => (narrow() ? NARROW : wideShape(config.layout.backdrop_width));
 
   // Character sits at the U floor like at a desk: the laptop reaches a little past the floor (his 12 Dec screenshot).
   const layout = useCallback(() => {
-    const W = innerWidth, H = innerHeight, m = narrow() ? NARROW : WIDE;
-    const ch = Math.min(H * 0.62, (W * (m.b - m.a) * 0.86) / aspect.current);
+    const W = innerWidth, H = innerHeight, m = shape();
+    const ch = Math.min(H * config.character.height, (W * (m.b - m.a) * 0.86) / aspect.current);
     Object.assign(r.character.current!.style, { height: `${ch}px`, width: `${ch * aspect.current}px`, top: `${H * (m.y3 + 0.045) - ch}px` });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   layoutRef.current = layout;
@@ -95,7 +104,7 @@ export default function Home({ config }: { config: SiteConfig }) {
 
     // The U is a clip on the inside layer that moves with the page; the ASCII field underneath stays fixed.
     const drawCurtain = () => {
-      const W = innerWidth, H = innerHeight, m = narrow() ? NARROW : WIDE, lift = (1 - drop.d) * H;
+      const W = innerWidth, H = innerHeight, m = shape(), lift = (1 - drop.d) * H;
       const top = r.ghost.current!.offsetTop; // read layout before any style write this frame
       const dy = -lift - sy, gone = m.y3 * H + dy <= 0; // gone: the U is above the screen
       r.inside.current!.style.clipPath = gone ? 'path("M0 0Z")' : `path("${holePath(W, H, m, dy)}")`;
@@ -135,7 +144,7 @@ export default function Home({ config }: { config: SiteConfig }) {
       txt(who).textContent = config.site.prompt; txt(role).textContent = config.site.role;
       r.intro.current!.style.display = 'none';
       for (const c of logoChars()) c.style.opacity = '1';
-      for (const el of [r.links.current!, r.character.current!, r.curtain.current!]) el.style.opacity = '1';
+      for (const el of [r.links.current!, r.character.current!, r.curtain.current!, r.after.current!]) el.style.opacity = '1';
       r.dark.current!.style.opacity = String(ASCII_DIM);
       drop.d = 1; dirty = true;
       tracked = true; setTracking(true);
@@ -186,8 +195,8 @@ export default function Home({ config }: { config: SiteConfig }) {
       caret(role).style.display = 'none';
       await play$(r.intro.current!, { opacity: 0, duration: 700, ease: 'outQuad' });
       r.intro.current!.style.display = 'none';
+      await play$(r.links.current!, { opacity: [0, 1], duration: 500, ease: 'outQuad' });
       for (const c of logoChars()) { c.style.opacity = '1'; await pause(LOGO_MS); }
-      animate(r.links.current!, { opacity: [0, 1], duration: 500, ease: 'outQuad' });
       await pause(300);
       // 6 · only the U drops in from the top, bringing the character with it
       r.character.current!.style.opacity = '1';
@@ -195,9 +204,11 @@ export default function Home({ config }: { config: SiteConfig }) {
       await pause(700);
       tracked = true; setTracking(true);
       // hero text and projects fade in where they sit
-      const parts = '.hero .w, .hero p, .hero .btn, .proj-wrap h2, .proj-wrap li';
+      const parts = '.hero .badge, .hero .w, .hero p, .hero .btn, .proj-wrap h2, .proj-wrap li';
       utils.set(parts, { opacity: 0 });
       animate(r.curtain.current!, { opacity: [0, 1], duration: 500, ease: 'outQuad' });
+      // the page below (first strip included) shows only now, with the hero text
+      animate(r.after.current!, { opacity: [0, 1], duration: 700, ease: 'outQuad' });
       animate(parts, { opacity: [0, 1], translateY: [24, 0], duration: 700, ease: 'outCubic', delay: stagger(55) });
       await pause(700);
       unlock();
@@ -226,6 +237,9 @@ export default function Home({ config }: { config: SiteConfig }) {
   }, [config.site.prompt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { hero, character, nav, site } = config;
+  const strips = (place: string) => (
+    <div className="strips">{config.tools.filter((s) => s.place === place).map((s) => <ToolStrip key={s.label} strip={s} />)}</div>
+  );
 
   return (
     <>
@@ -239,7 +253,7 @@ export default function Home({ config }: { config: SiteConfig }) {
       </div>
       {/* The character sits over the clip, so his laptop can reach past the U floor. */}
       <div className="charlayer">
-        <Character ref={r.character} folder={character.folder} tracking={tracking} onReady={onCharacterReady} />
+        <Character ref={r.character} folder={character.folder} follow={character.follow} wakePx={character.wake_px} tracking={tracking} onReady={onCharacterReady} />
       </div>
 
       <div className="intro" ref={r.intro} aria-hidden="true">
@@ -252,19 +266,22 @@ export default function Home({ config }: { config: SiteConfig }) {
       </div>
 
       <div className="curtain" ref={r.curtain}>
-        <section className="col glass hero" ref={r.hero} aria-label="Introduction">
+        <section className="col hero" ref={r.hero} aria-label="Introduction">
+          <span className="badge"><Bolt />{hero.badge}</span>
           <h1><Headline text={hero.headline} /></h1>
           <p>{hero.text}</p>
           <div className="btns">
-            {hero.buttons.map((b) => <a key={b.label} className={`btn ${b.style}`} href={b.href}>{b.label}</a>)}
+            {hero.buttons.map((b) => (
+              <a key={b.label} className={`btn ${b.style}`} href={b.href}>{b.style === 'ghost' && <Calendar />}{b.label}</a>
+            ))}
           </div>
         </section>
-        <div className="col glass proj-wrap" ref={r.proj}>
+        <div className="col proj-wrap" ref={r.proj}>
           <Projects config={config} id="proj-h" />
         </div>
       </div>
 
-      <nav className="nav" aria-label="Main">
+      <nav className="tabs" ref={r.links} aria-label="Main">
         <a className="navlogo" ref={r.logo} href="#" aria-label={site.title}>
           {site.logo.map((line, i) => (
             <span className="ln" key={i} aria-hidden="true">
@@ -274,8 +291,8 @@ export default function Home({ config }: { config: SiteConfig }) {
             </span>
           ))}
         </a>
+        <TabBar items={nav} />
       </nav>
-      <div className="tabs" ref={r.links}><TabBar items={nav} /></div>
 
       <div className="spacer" aria-hidden="true" />
       {/* Holds the page's scroll height; .after itself is fixed and moved in drawCurtain. */}
@@ -286,15 +303,13 @@ export default function Home({ config }: { config: SiteConfig }) {
           <p>{hero.text}</p>
           <Projects config={config} id="proj-h-mob" />
         </div>
-        <div className="strips">
-          {config.tools.filter((s) => s.place === 'landing').map((s) => <ToolStrip key={s.label} strip={s} />)}
-        </div>
+        {strips('landing')}
         <Work config={config} />
+        {strips('projects')}
         <Skills config={config} />
-        <div className="strips">
-          {config.tools.filter((s) => s.place === 'projects').map((s) => <ToolStrip key={s.label} strip={s} />)}
-        </div>
+        {strips('skills')}
         <Terminal config={config} />
+        {strips('code')}
         <Certs config={config} />
         <Contact config={config} />
       </main>

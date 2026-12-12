@@ -19,6 +19,8 @@ colors:
   ink: "#F4F3EE" # main text on the curtain
   muted: "#C4C4C8" # secondary text on the curtain
   light: "#F4F3EE" # intro text (prompt, role)
+  accent: "#C6FF3D" # tertiary colour, neon lime: the role pill, "Book a call", the "+" marks
+  accent_soft: "#E3FF9E" # lighter lime: "Book a call" on hover
   aurora: # the three drifting lights behind the character
     - "#BDBDBD"
     - "#E2E2E2"
@@ -39,18 +41,31 @@ aurora:
 character:
   # Sprite sheets (copied from site/public/assets) and their meta.json live in public/character.
   folder: /character
+  height: 0.56 # character height as a share of the screen height (was 0.62)
+  follow: 22 # how fast the head turns to the mouse; lower = slower, more delay (was 42)
+  wake_px: 60 # px the mouse must move before the head leaves the typing loop
+
+# Sizes on the landing and the page below.
+layout:
+  scale: 0.88 # 1 = original size. Shrinks text, buttons and cards (not the strips, nav or character)
+  backdrop_width: 0.30 # width of the white U as a share of the screen width (was 0.346)
+  ascii_dark: 0.22 # opacity of the ASCII field on black (was 0.35)
+  ascii_light: 0.25 # opacity of the ASCII field inside the white U (was 0.35)
+  hover_delay_ms: 120 # wait before a card reacts to the mouse
 
 hero:
   # Wrap words in *stars* to set them in the italic serif.
-  headline: "I build *AI products* end to end, *from model to cloud.*"
-  text: "Tools that solve a real problem, not demos. AI that runs in the real world: on roads, in exam halls, on your photo library."
+  badge: "Developer × Engineer" # the glass pill above the headline (shown in capitals)
+  # A new line in the text starts a new line on the page.
+  headline: "I build *AI products*\nend to end,\n*from model to cloud.*"
+  text: "Tools that solve a real problem, not demos.\nAI that runs in the real world."
   buttons:
     - label: Get in touch
       href: "#contact"
       style: primary
-    - label: Schedule a meeting
+    - label: Book a call
       href: "#contact"
-      style: ghost
+      style: ghost # a text button with a calendar icon, in the accent colour
 
 nav: # the glass tab bar at the top; href: a section id ("#top" is the landing); icon: home, projects, skills, code, certs, contact
   - { label: Home, icon: home, href: "#top" }
@@ -73,23 +88,23 @@ statuses:
     color: "#8A8A90"
 
 projects:
-  heading: Building right now
+  heading: "~ BUILDING RIGHT NOW ~"
   items:
     - name: CarLens
-      note: Used-car price from a walkaround video
+      note: Multi-stage LLM pipeline · damage check · fair price
       status: live
       href: https://github.com/abhishekmohite55/CarLens
     - name: PixSift
-      note: Smart photo de-duplication
+      note: Find duplicates · keep the best · free up the space
       status: code
       href: https://github.com/abhishekmohite55/PixSift
     - name: Square 1
-      note: Business system and 3D-print web store
+      note: Orders · inventory management · 3D-print store
       status: dev
       href: "#projects"
 
 # Tool strips (stage 2). Each strip is a glass band that runs from its label to the right edge.
-# place: where the strip sits. landing = right after the landing, projects = after Projects and Skills (before Code snapshot).
+# place: the section the strip sits under: landing, projects, skills or code (owner, 12 Dec: one strip under each of the first 4 sections).
 # direction: left or right. speed: pixels per second.
 # logo: a file in public/logos (without .svg). Colours are baked into each file; edit the file to change one.
 # Logo sources: Simple Icons (CC0), Devicon (MIT; Zustand, Framer Motion, Playwright),
@@ -121,7 +136,7 @@ tools:
       - { name: "OpenRouter", logo: openrouter }
       - { name: "MLflow", logo: mlflow }
   - label: Cloud and DevOps
-    place: landing
+    place: projects
     direction: right
     speed: 30
     items:
@@ -142,7 +157,7 @@ tools:
       - { name: "Bedrock", logo: bedrock }
       - { name: "Systems Manager", logo: systems-manager }
   - label: Backend and data
-    place: projects
+    place: skills
     direction: left
     speed: 26
     items:
@@ -163,7 +178,7 @@ tools:
       - { name: "Supabase", logo: supabase }
       - { name: "Firebase", logo: firebase }
   - label: Frontend
-    place: projects
+    place: code
     direction: right
     speed: 42
     items:

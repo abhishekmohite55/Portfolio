@@ -102,6 +102,9 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
   const pointer = React.useRef({ type: 'mouse', wasOpen: false });
 
   const [hovered, setHovered] = React.useState(false);
+  // The card opens after a short hover (config.yaml layout.hover_delay_ms, read from its CSS variable), so a passing mouse does not open it.
+  const hoverTimer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  React.useEffect(() => () => clearTimeout(hoverTimer.current), []);
   const [focusOpen, setFocusOpen] = React.useState(false);
   const [tapped, setTapped] = React.useState(false);
   const [flipped, setFlipped] = React.useState(false);
@@ -348,8 +351,12 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
           aria-label={`${p.name}, ${p.hint}. Press Enter for details.`}
           data-open={isOpen ? 'true' : 'false'}
           inert={flipped}
-          onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered(true); }}
-          onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHovered(false); }}
+          onPointerEnter={(e) => {
+            if (e.pointerType !== 'mouse') return;
+            const ms = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hover-delay')) || 0;
+            hoverTimer.current = setTimeout(() => setHovered(true), ms);
+          }}
+          onPointerLeave={(e) => { if (e.pointerType === 'mouse') { clearTimeout(hoverTimer.current); setHovered(false); } }}
           onPointerDown={(e) => { pointer.current = { type: e.pointerType, wasOpen: tapped }; }}
           onPointerUp={(e) => {
             if (e.pointerType === 'mouse' || (e.target as Element).closest('button,a')) return;

@@ -24,10 +24,11 @@
 .work-row{display:flex;gap:var(--gap);overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;
   padding:12px var(--gutter) 40px;scroll-padding-inline:var(--gutter);scrollbar-width:none}
 .work-row::-webkit-scrollbar{display:none}
-.work-row > .rmc-flip{scroll-snap-align:start;transition:translate .5s cubic-bezier(.23,1,.32,1),filter .4s ease,opacity .4s ease,scale .5s cubic-bezier(.23,1,.32,1)}
+.work-row > .rmc-flip{scroll-snap-align:start;transition:translate .7s cubic-bezier(.23,1,.32,1),filter .6s ease,opacity .6s ease,scale .7s cubic-bezier(.23,1,.32,1)}
 /* Hover spread and blur (after 21st.dev's card gallery: others go to 97% size, 60% opacity, 2px blur).
    Cards before the hovered one move left, cards after it move right, so a gap opens around it. Mouse only. */
 @media (hover:hover){
+  .work-row:has(.rmc-flip:hover) .rmc-flip{transition-delay:var(--hover-delay)} /* react after a short hover; leaving is immediate */
   .work-row:has(.rmc-flip:hover) .rmc-flip:not(:hover){filter:blur(2px);opacity:.6;scale:.97}
   .work-row .rmc-flip:hover ~ .rmc-flip{translate:var(--spread) 0}
   .work-row .rmc-flip:has(~ .rmc-flip:hover){translate:calc(var(--spread) * -1) 0}

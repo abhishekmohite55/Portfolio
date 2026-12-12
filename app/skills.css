@@ -17,7 +17,7 @@
 
 /* Flip: both faces share one grid cell, so a card is as tall as its longer face. */
 .sk-flip{flex:none;width:var(--card-w);max-width:calc(100vw - 2 * var(--gutter));scroll-snap-align:start;perspective:1600px;
-  transition:translate .5s cubic-bezier(.23,1,.32,1),transform .35s cubic-bezier(.2,.8,.2,1),filter .4s ease,opacity .4s ease,scale .5s cubic-bezier(.23,1,.32,1)}
+  transition:translate .7s cubic-bezier(.23,1,.32,1),transform .5s cubic-bezier(.2,.8,.2,1),filter .6s ease,opacity .6s ease,scale .7s cubic-bezier(.23,1,.32,1)}
 .sk-turn{display:grid;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.75,.2,1)}
 .sk-flip.flipped .sk-turn{transform:rotateY(180deg)}
 .sk-face{grid-area:1/1;position:relative;display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:22px;color:var(--ink);
@@ -34,6 +34,7 @@
 
 /* Hover spread and blur, same as the project cards. Mouse only. */
 @media (hover:hover){
+  .sk-row:has(.sk-flip:hover) .sk-flip{transition-delay:var(--hover-delay)}
   .sk-row:has(.sk-flip:hover) .sk-flip:not(:hover){filter:blur(2px);opacity:.6;scale:.97}
   .sk-row .sk-flip:hover ~ .sk-flip{translate:var(--spread) 0}
   .sk-row .sk-flip:has(~ .sk-flip:hover){translate:calc(var(--spread) * -1) 0}

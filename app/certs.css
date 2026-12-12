@@ -10,13 +10,14 @@
 .ct-card{position:relative;display:grid;grid-template-columns:132px minmax(0,1fr);gap:24px;align-items:center;padding:26px;border-radius:22px;
   background:var(--glass-fill);box-shadow:0 0 0 1.5px rgba(255,255,255,.24),0 12px 40px -8px rgba(0,0,0,.6);
   -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);color:var(--ink);text-decoration:none;isolation:isolate;
-  transition:filter .35s,opacity .35s,scale .35s}
+  transition:filter .6s ease,opacity .6s ease,scale .6s cubic-bezier(.23,1,.32,1)}
 /* Glass edge: 2.5px diagonal gradient stroke, like the project cards. */
 .ct-card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;pointer-events:none;
   background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,255,255,0) 35%,rgba(255,255,255,0) 65%,rgba(255,255,255,.35));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 .ct-card:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-.ct-badge{width:132px;height:132px;display:block;filter:drop-shadow(0 10px 24px rgba(0,0,0,.6));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.ct-badge{width:132px;height:132px;display:block;filter:drop-shadow(0 10px 24px rgba(0,0,0,.6));transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.ct-card:hover .ct-badge{transition-delay:var(--hover-delay)}
 .ct-card:hover .ct-badge,.ct-card:focus-visible .ct-badge{transform:translateY(-4px) rotate(-4deg) scale(1.04)}
 .ct-card p{margin:0;max-width:none}
 .ct-name{margin-bottom:6px !important;font:600 21px/1.15 var(--font-sans);letter-spacing:-.01em;white-space:nowrap;color:var(--ink) !important}
@@ -27,7 +28,7 @@
   background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.34),inset 0 1px 0 rgba(255,255,255,.3)}
 .ct-verify::after{content:"\2197"}
 /* Hover spread and blur, as the project cards (mouse only). */
-@media (hover:hover){.ct-grid:has(.ct-card:hover) .ct-card:not(:hover){filter:blur(2px);opacity:.6;scale:.97}}
+@media (hover:hover){.ct-grid:has(.ct-card:hover) .ct-card{transition-delay:var(--hover-delay)}.ct-grid:has(.ct-card:hover) .ct-card:not(:hover){filter:blur(2px);opacity:.6;scale:.97}}
 
 @media (max-width:600px){
   .certs h2{margin-bottom:28px}

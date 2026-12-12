@@ -17,7 +17,6 @@ type Meta = { perSheet: number; cols: number; w: number; h: number; pad: number;
   idle?: { sheets: string[]; count: number; fps: number; start: number } }; // start: the loop frame closest to the centre pose
 
 const CFG = {
-  spring: { stiffness: 42, damping: 13 },   // ≈ critically damped: no overshoot, no crawl
   idleMs: 2500,                              // ms of mouse stillness before returning to centre
   workMs: 2900,                              // ms of mouse stillness before he starts typing (the loop fades in)
   idleBlinkDelay: [3200, 6800] as const,
@@ -41,9 +40,11 @@ function arcFrame(deg: number) {
   return ARC[ARC.length - 1][1];
 }
 
-type Props = { folder: string; tracking: boolean; onReady?: (aspect: number) => void };
+// follow: spring stiffness (config.yaml character.follow; damping keeps it critically damped).
+// wakePx: how far the mouse must travel before the head leaves the typing loop.
+type Props = { folder: string; follow: number; wakePx: number; tracking: boolean; onReady?: (aspect: number) => void };
 
-const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder, tracking, onReady }, ref) {
+const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder, follow, wakePx, tracking, onReady }, ref) {
   const wrap = useRef<HTMLDivElement>(null);
   const trackRef = useRef(tracking);
   trackRef.current = tracking;
@@ -57,6 +58,7 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
     let blink: { t: number } | null = null;
     let blinkTimer: ReturnType<typeof setTimeout> | undefined, idleTimer: ReturnType<typeof setTimeout> | undefined;
     let ready = false, lastMove = performance.now(), fade = 0, workT = 0; // fade: 0 looking, 1 typing
+    let jiggle = 0, jiggleAt = 0, px = -1, py = -1; // mouse travel while he types; a small nudge does not wake him
 
     function nearest(...ps: number[]) {
       let best = 0, bestD = Infinity;
@@ -89,7 +91,15 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
 
     const onMove = (e: PointerEvent) => {
       if (!trackRef.current) return;
-      lastMove = performance.now();
+      const now = performance.now(), step = px < 0 ? 0 : Math.hypot(e.clientX - px, e.clientY - py);
+      px = e.clientX; py = e.clientY;
+      if (e.type === 'pointermove' && (fade > 0 || now - lastMove > CFG.workMs)) {
+        if (now - jiggleAt > 1000) jiggle = 0; // travel counts only while the mouse keeps moving
+        jiggle += step; jiggleAt = now;
+        if (jiggle < wakePx) return;
+      }
+      jiggle = 0;
+      lastMove = now;
       if (blink) blink = null;
       target = targetFromPointer(e.clientX, e.clientY);
       clearTimeout(idleTimer);
@@ -157,7 +167,7 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
           blink.t += dt * meta.fps;
           if (blink.t >= BLINK.length - 1) { blink = null; scheduleBlink(); }
         } else {
-          const { stiffness: k, damping: d } = CFG.spring, steps = Math.ceil(dt / (1 / 240)), h = dt / steps;
+          const k = follow, d = 2 * Math.sqrt(k), steps = Math.ceil(dt / (1 / 240)), h = dt / steps;
           for (let s = 0; s < steps; s++) { vel += (k * (target - pose) - d * vel) * h; pose += vel * h; }
           if (Math.abs(pose - target) < 0.0005 && Math.abs(vel) < 0.005) {
             pose = target; vel = 0;
@@ -204,7 +214,7 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
       removeEventListener('blur', onRelease); document.removeEventListener('visibilitychange', onVisibility);
       clearTimeout(blinkTimer); clearTimeout(idleTimer);
     };
-  }, [folder, onReady]);
+  }, [folder, follow, wakePx, onReady]);
 
   return <div ref={wrap} className="character" />;
 });
