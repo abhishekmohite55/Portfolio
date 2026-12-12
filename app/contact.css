@@ -61,8 +61,8 @@
 .cf-form textarea{min-height:64px;resize:none}
 .cf-send{display:flex;align-items:center;gap:14px}
 .cf-btn{flex:none;height:44px;padding:0 20px;border:0;border-radius:999px;font:500 15px var(--font-sans);background:var(--ink);color:#000;cursor:pointer;transition:background .2s,transform .15s}
-.cf-btn:active{transform:scale(.97)}
-.contact .cf-msg{font-size:13px;line-height:1.4}.cf-msg.err{color:#ff8a8a}.cf-msg.ok{color:#8ae234}
+.cf-btn:active{transform:scale(.97)}.cf-btn[aria-disabled]{cursor:default}.contact .cf-btn[data-status=sent]{background:#22C55E}
+.contact .cf-msg{margin:0}.cf-bang{color:#ff6b6b;font:700 20px var(--font-sans);cursor:help}
 .cf a:focus-visible,.cf button:focus-visible,.cf input:focus-visible,.cf textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (hover:hover) and (pointer:fine){
   .cf-ways a:hover{background:rgba(255,255,255,.11)}

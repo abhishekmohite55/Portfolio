@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import type { SiteConfig } from '@/lib/config';
 import Headline from './Headline';
+import { SendButton, type SendStatus } from './ui/xevrion-send-button';
 
 // Stage 7: Contact and footer, the last screen (from contact-footer-demo.html). One centred glass card:
 // the ways to reach him in a row on top; below, a square one-date calendar (click a day or type dd/mm/yyyy)
 // beside the form. Picking a date turns the form into a meeting request, and then email is required.
 // Heading to footer fit one screen. Content: config.yaml (contact:, footer:); styles: app/contact.css.
-// shortcut: the form only checks its fields; nothing is sent until a form service (e.g. Web3Forms) is chosen.
+// Sending: the browser posts each submission to Web3Forms, which emails it to the Gmail the access key was made with.
+// The key comes from NEXT_PUBLIC_WEB3FORMS_KEY (.env.local here, Vercel's settings live), never from the repo.
+// It is public by design: it can only send to that one inbox. A hidden "botcheck" box is the spam honeypot.
 
 const ICON: Record<string, string> = {
   email: 'M3 6h18v12H3zM3 7l9 6 9-6',
@@ -20,6 +23,7 @@ const fmtS = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric'
 const dmy = (d: Date) => [d.getDate(), d.getMonth() + 1].map((n) => String(n).padStart(2, '0')).join('/') + '/' + d.getFullYear();
 const isMail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 const isPhone = (v: string) => /^\+?[\d\s()-]{7,20}$/.test(v.trim()) && v.replace(/\D/g, '').length >= 7;
+const FORM_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
 const startOfToday = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
 
 type Field = 'name' | 'email' | 'phone';
@@ -33,6 +37,7 @@ export default function Contact({ config }: { config: SiteConfig }) {
   const [badDate, setBadDate] = useState(false);
   const [bad, setBad] = useState<Field[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [status, setStatus] = useState<SendStatus>('idle');
 
   const pick = (d: Date | null) => {
     setPicked(d);
@@ -49,9 +54,10 @@ export default function Contact({ config }: { config: SiteConfig }) {
     pick(dt);
   };
 
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const f = new FormData(e.currentTarget), name = String(f.get('name') ?? ''), email = String(f.get('email') ?? ''), phone = String(f.get('phone') ?? '');
+    if (status !== 'idle') return; // ignore clicks while sending or showing Sent
+    const form = e.currentTarget, f = new FormData(form), name = String(f.get('name') ?? ''), email = String(f.get('email') ?? ''), phone = String(f.get('phone') ?? '');
     let err = '', fields: Field[] = [];
     if (!name.trim()) { err = 'Please add your name.'; fields = ['name']; }
     else if (picked && !isMail(email)) { err = 'Add your email to confirm the meeting.'; fields = ['email']; }
@@ -61,11 +67,42 @@ export default function Contact({ config }: { config: SiteConfig }) {
     setBad(fields);
     if (err) {
       setMsg({ ok: false, text: err });
-      e.currentTarget.querySelector<HTMLInputElement>(`[name="${fields[0]}"]`)?.focus();
+      form.querySelector<HTMLInputElement>(`[name="${fields[0]}"]`)?.focus();
       return;
     }
-    setMsg({ ok: true, text: `✓ Thanks, ${name.trim()}.${picked ? ` Meeting requested for ${fmtS.format(picked)}.` : ''}` });
-    e.currentTarget.reset(); setTyped(''); setPicked(null);
+    // Success has no text: the button turns green with "Sent" (owner, 13 Dec), then is ready again.
+    const done = () => {
+      setMsg(null); setStatus('sent');
+      form.reset(); setTyped(''); setPicked(null);
+      setTimeout(() => setStatus('idle'), 2400);
+    };
+    if (f.get('botcheck')) return done(); // a bot ticked the hidden box: look sent, send nothing
+    if (!FORM_KEY) { setMsg({ ok: false, text: 'The form isn’t connected yet. Please email me directly.' }); return; }
+    // The subject says which kind it is, so Gmail can sort them. "email" also becomes the reply-to address.
+    const who = name.trim(), message = String(f.get('message') ?? '').trim();
+    const body: Record<string, string> = {
+      access_key: FORM_KEY,
+      subject: picked ? `[Portfolio] Meeting request: ${fmtS.format(picked)} from ${who}` : `[Portfolio] Message from ${who}`,
+      from_name: 'Portfolio contact form',
+      type: picked ? 'Meeting request' : 'Message',
+      name: who,
+      ...(email.trim() && { email: email.trim() }),
+      ...(phone.trim() && { phone: phone.trim() }),
+      ...(picked && { meeting_date: fmtD.format(picked) }),
+      ...(message && { message }),
+    };
+    setStatus('sending'); setMsg(null);
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.message || `HTTP ${res.status}`);
+      done();
+    } catch {
+      setStatus('idle');
+      setMsg({ ok: false, text: 'Couldn’t send just now. Please try again, or email me directly.' });
+    }
   };
 
   const y = view.getFullYear(), m = view.getMonth(), first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate();
@@ -122,14 +159,16 @@ export default function Contact({ config }: { config: SiteConfig }) {
             <div className="cf-sec">
               <h3>Send a message</h3>
               <p className="cf-sub">Name, and an email or phone.</p>
-              <form className="cf-form" noValidate onSubmit={onSubmit}>
+              <form className="cf-form" noValidate onSubmit={onSubmit} aria-busy={status === 'sending'}>
+                <input type="checkbox" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ display: 'none' }} />
                 <label><span>Name <em>*</em></span><input name="name" autoComplete="name" required aria-invalid={invalid('name')} /></label>
                 <label>Email<input name="email" type="email" inputMode="email" autoComplete="email" aria-invalid={invalid('email')} /></label>
                 <label>Phone<input name="phone" type="tel" inputMode="tel" autoComplete="tel" aria-invalid={invalid('phone')} /></label>
                 <label className="cf-grow">Message (optional)<textarea name="message" /></label>
                 <div className="cf-send">
-                  <button className="cf-btn" type="submit">{picked ? 'Request meeting' : 'Send message'}</button>
-                  {msg && <p className={`cf-msg ${msg.ok ? 'ok' : 'err'}`} role="status">{msg.text}</p>}
+                  <SendButton className="cf-btn" status={status} label={picked ? 'Request meeting' : 'Send message'} />
+                  {/* Errors show as a small "!" (owner, 13 Dec); the red field outline says where. The words stay for screen readers and on hover. */}
+                  <p className="cf-msg" role="status">{msg && <span className="cf-bang" title={msg.text}><span aria-hidden="true">!</span><span className="sr-only">{msg.text}</span></span>}</p>
                 </div>
               </form>
             </div>
