@@ -200,12 +200,17 @@ html.intro-lock,html.intro-lock body{overflow:hidden;overscroll-behavior:none}
   .trow{overflow-x:auto}
   .tset+.tset{display:none}
 }
-.cta{display:none}
+.cta,.uhead{display:none}
 
 /* Phones (owner, 13 Dec): nav on top, the U from the top with the character, then the hero text (no badge), then Book a call
    and Get in touch, then the strip. "Building right now" is dropped. Home.tsx layout() places the U, .hero, .cta and the spacer. */
 @media (max-width:820px){
-  .proj-wrap,.hero .badge,.hero .btns{display:none}
+  .proj-wrap,.hero .badge,.hero h1,.hero .btns{display:none}
+  /* the headline inverted (black) inside the U, under the nav and behind the character (owner, 13 Dec) */
+  .uhead{display:block;position:absolute;top:76px;left:15%;right:15%;margin:0;padding:0 10px;text-align:center;
+    font-weight:600;font-size:min(30px,6.6vw);line-height:1.06;letter-spacing:-.025em;color:var(--curtain)}
+  .uhead em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em}
+  .uhead .w{display:inline-block}
   .hero{top:0;bottom:auto;left:20px;right:20px;justify-content:flex-start}
   /* each line of the text on one line (owner, 13 Dec). shortcut: sized for the longest line, 43 characters; change 26.5 if the text gets longer */
   .hero p{white-space:pre;font-size:min(17px,calc((100vw - 40px) / 26.5 / var(--scale)))}

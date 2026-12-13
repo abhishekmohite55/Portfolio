@@ -91,7 +91,7 @@ export default function Home({ config }: { config: SiteConfig }) {
     intro: useRef<HTMLDivElement>(null), pool: useRef<HTMLDivElement>(null),
     who: useRef<HTMLSpanElement>(null), name: useRef<HTMLHeadingElement>(null), role: useRef<HTMLSpanElement>(null),
     character: useRef<HTMLDivElement>(null), logo: useRef<HTMLAnchorElement>(null), links: useRef<HTMLElement>(null),
-    curtain: useRef<HTMLDivElement>(null), hero: useRef<HTMLElement>(null), proj: useRef<HTMLDivElement>(null), cta: useRef<HTMLDivElement>(null),
+    curtain: useRef<HTMLDivElement>(null), hero: useRef<HTMLElement>(null), proj: useRef<HTMLDivElement>(null), cta: useRef<HTMLDivElement>(null), uhead: useRef<HTMLHeadingElement>(null),
     spacer: useRef<HTMLDivElement>(null),
     after: useRef<HTMLElement>(null), ghost: useRef<HTMLDivElement>(null), hz: useRef<HTMLDivElement>(null),
   };
@@ -103,7 +103,7 @@ export default function Home({ config }: { config: SiteConfig }) {
   const shape = () => (narrow() ? phone.current : wideShape(config.layout.backdrop_width));
 
   // Character sits at the U floor like at a desk: the laptop reaches a little past the floor (his 12 Dec screenshot).
-  // Phones (owner, 13 Dec): nav on top inside the U, the U from the top with the character, then the hero text,
+  // Phones (owner, 13 Dec): nav on top inside the U, the U from the top with the headline and the character, then the hero text,
   // then the two buttons, then the strip. "Building right now" is dropped.
   const layout = useCallback(() => {
     const W = innerWidth, H = viewH(), hero = r.hero.current!, cta = r.cta.current!, spacer = r.spacer.current!, desk = 0.045 * H;
@@ -112,7 +112,8 @@ export default function Home({ config }: { config: SiteConfig }) {
       const textH = hero.getBoundingClientRect().height, ctaH = cta.offsetHeight; // the hero's buttons are hidden on phones
       const floor = Math.max(H * 0.5, H - 12 - ctaH - textH - desk);
       phone.current = { ...NARROW, y3: floor / H };
-      room = (floor - 76) * 0.9 + desk; // below the nav bar, a bit smaller than the U (owner, 13 Dec)
+      // The headline sits in the U under the nav, behind the character; his head may overlap its last line a little.
+      room = (floor - (76 + r.uhead.current!.offsetHeight - 24)) * 0.9 + desk;
       hero.style.top = `${floor + desk + 16}px`;
       cta.style.top = `${floor + desk + 16 + textH}px`;
       spacer.style.height = `${floor + desk + 16 + textH + ctaH + 28}px`;
@@ -277,7 +278,7 @@ export default function Home({ config }: { config: SiteConfig }) {
       // lib/ascii.ts skips drawing the inverted field while it cannot be seen
       if (gone) r.light.current!.dataset.off = ''; else delete r.light.current!.dataset.off;
       // Hero cards, the U, the character and the page below all move by the same smoothed scroll, so nothing drifts apart.
-      for (const el of [r.hero.current, r.proj.current, r.cta.current]) if (el) el.style.translate = hz.len ? '' : `0 ${-sy}px`;
+      for (const el of [r.hero.current, r.proj.current, r.cta.current, r.uhead.current]) if (el) el.style.translate = hz.len ? '' : `0 ${-sy}px`;
       // After the timeline ends (footer in), the page scrolls on normally.
       const ay = !hz.len ? top - sy : sy < len ? at(hz.after, p).x : -hz.pin - (sy - len);
       r.after.current!.style.transform = `translate3d(0, ${ay}px, 0)`;
@@ -386,7 +387,7 @@ export default function Home({ config }: { config: SiteConfig }) {
       await pause(700);
       tracked = true; setTracking(true);
       // hero text and projects fade in where they sit
-      const parts = '.hero .badge, .hero .w, .hero p, .hero .btn, .cta .btn, .proj-wrap h2, .proj-wrap li';
+      const parts = '.hero .badge, .hero .w, .uhead .w, .hero p, .hero .btn, .cta .btn, .proj-wrap h2, .proj-wrap li';
       utils.set(parts, { opacity: 0 });
       animate(r.curtain.current!, { opacity: [0, 1], duration: 500, ease: 'outQuad' });
       // the page below (first strip included) shows only now, with the hero text
@@ -440,6 +441,8 @@ export default function Home({ config }: { config: SiteConfig }) {
       {/* Inside the U: the same field in black on white, clipped to the U shape. */}
       <div className="inside" ref={r.inside}>
         <canvas className="ascii light" ref={r.light} aria-hidden="true" />
+        {/* Phones (owner, 13 Dec): the headline in black inside the U, behind the character. Desktop keeps it in .hero. */}
+        <h1 className="uhead" ref={r.uhead}><Headline text={hero.headline} /></h1>
       </div>
       {/* The character sits over the clip, so his laptop can reach past the U floor. */}
       <div className="charlayer">
