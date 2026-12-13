@@ -12,7 +12,7 @@ export default function ToolStrip({ strip }: { strip: Strip }) {
     const el = track.current!;
     const set = () => el.style.setProperty('--dur', `${el.scrollWidth / 2 / strip.speed}s`);
     set();
-    document.fonts.ready.then(set);
+    void document.fonts.ready.then(set);
     addEventListener('resize', set);
     return () => removeEventListener('resize', set);
   }, [strip.speed]);

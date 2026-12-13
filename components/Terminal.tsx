@@ -180,7 +180,7 @@ export default function Terminal({ config }: { config: SiteConfig }) {
         const snap = snaps.find((s) => vimCmd(s) === cmd.replace(/\s+/g, ' '));
         if (snap) { openVim(snap); return; }
         if (name === 'vim') line(el('span', 'tm-r', 'vim: only the commands on the cards open here'), el('span', 'tm-d', cardsRef.current?.offsetParent ? '. copy one from a card' : '. type help to see them'));
-        else (CMDS[name] ?? (() => line(el('span', 'tm-r', `command not found: ${name}`), el('span', 'tm-d', '. try '), el('span', 'tm-g', 'help'))))();
+        else ((Object.hasOwn(CMDS, name) && CMDS[name]) || (() => line(el('span', 'tm-r', `command not found: ${name}`), el('span', 'tm-d', '. try '), el('span', 'tm-g', 'help'))))();
         if (name !== 'clear') line('');
       }
       down();
@@ -260,7 +260,7 @@ export default function Terminal({ config }: { config: SiteConfig }) {
         if (busy) return;
         const v = input.value; input.value = '';
         if (!pumping) run(v);
-        else { busy = true; pumping.then(() => { busy = false; if (!dead) run(v); }); } // runs once the output before it has typed out
+        else { busy = true; void pumping.then(() => { busy = false; if (!dead) run(v); }); } // runs once the output before it has typed out
       }
       else if (e.key === 'ArrowUp' && hist.length) { hi = Math.max(0, hi - 1); input.value = hist[hi]; e.preventDefault(); }
       else if (e.key === 'ArrowDown' && hist.length) { hi = Math.min(hist.length, hi + 1); input.value = hist[hi] ?? ''; e.preventDefault(); }

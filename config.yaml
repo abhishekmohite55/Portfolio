@@ -734,6 +734,9 @@ certs:
 contact:
   eyebrow: "~ contact"
   heading: "Get in *touch.*"
+  hcaptcha_sitekey: 50b2fe65-b00b-4b9e-ad62-3ba471098be2 # public; the shared key Web3Forms gives for its free plan
+  send_timeout_ms: 15000 # give up and show the red "!" if sending takes longer
+  max_length: { name: 100, email: 254, message: 2000 } # characters; typing stops there
   links:
     - {
         kind: email,

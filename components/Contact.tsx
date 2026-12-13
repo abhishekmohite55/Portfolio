@@ -1,5 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import HCaptcha from '@hcaptcha/react-hcaptcha';
 import type { SiteConfig } from '@/lib/config';
+import { formError, parseDay, type Field } from '@/lib/form';
 import { weekOf } from '@/lib/week';
 import Headline from './Headline';
 import { SendButton, type SendStatus } from './ui/xevrion-send-button';
@@ -11,6 +13,7 @@ import { SendButton, type SendStatus } from './ui/xevrion-send-button';
 // Sending: the browser posts each submission to Web3Forms, which emails it to the Gmail the access key was made with.
 // The key comes from NEXT_PUBLIC_WEB3FORMS_KEY (.env.local here, Vercel's settings live), never from the repo.
 // It is public by design: it can only send to that one inbox. A hidden "botcheck" box is the spam honeypot.
+// Invisible hCaptcha (owner, 13 Dec): no box in the form; it may open a puzzle on send. Web3Forms checks its token once hCaptcha is on in their dashboard.
 
 // Real logos (owner, 13 Dec): Gmail, LinkedIn, and a plain blue phone. Each path is [colour, shape].
 const ICON: Record<string, { box: string; paths: [string, string][] }> = {
@@ -42,16 +45,16 @@ const fmtM = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }
 const fmtD = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const fmtS = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const dmy = (d: Date) => [d.getDate(), d.getMonth() + 1].map((n) => String(n).padStart(2, '0')).join('/') + '/' + d.getFullYear();
-const isMail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
-const isPhone = (v: string) => /^\+?[\d\s()-]{7,20}$/.test(v.trim()) && v.replace(/\D/g, '').length >= 7;
 const FORM_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
 const startOfToday = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
-
-type Field = 'name' | 'email' | 'phone';
+// The first render uses a fixed day, the same on the server and in the browser; the visitor's own date replaces it right after.
+const FIRST_RENDER_DAY = new Date(2000, 0, 1);
+const CAPTCHA_LOAD_MS = 10000; // give up if hCaptcha has not loaded by then (blocked or offline)
 
 export default function Contact({ config }: { config: SiteConfig }) {
   const { contact, footer } = config;
-  const today = startOfToday();
+  const [mounted, setMounted] = useState(false);
+  const today = mounted ? startOfToday() : FIRST_RENDER_DAY;
   const [view, setView] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [picked, setPicked] = useState<Date | null>(null);
   const [week, setWeek] = useState(today); // phones: any day of the week on show
@@ -60,6 +63,19 @@ export default function Contact({ config }: { config: SiteConfig }) {
   const [bad, setBad] = useState<Field[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [status, setStatus] = useState<SendStatus>('idle');
+  const [captchaOn, setCaptchaOn] = useState(false); // loads hCaptcha only once the visitor enters the form
+  const captcha = useRef<HCaptcha>(null), captchaReady = useRef(false);
+
+  useEffect(() => {
+    const t = startOfToday();
+    setMounted(true); setWeek(t); setView(new Date(t.getFullYear(), t.getMonth(), 1));
+  }, []);
+
+  // Runs the invisible check (a puzzle only if hCaptcha wants one) and gives back its token.
+  const captchaToken = () => new Promise<string>((resolve, reject) => {
+    setTimeout(() => { if (!captchaReady.current) reject(new Error('hCaptcha did not load')); }, CAPTCHA_LOAD_MS);
+    captcha.current!.execute({ async: true }).then((r) => resolve(r.response), reject);
+  });
 
   const pick = (d: Date | null) => {
     setPicked(d);
@@ -71,8 +87,8 @@ export default function Contact({ config }: { config: SiteConfig }) {
     setTyped([n.slice(0, 2), n.slice(2, 4), n.slice(4)].filter(Boolean).join('/'));
     setBadDate(false);
     if (n.length < 8) return;
-    const d = +n.slice(0, 2), m = +n.slice(2, 4), y = +n.slice(4), dt = new Date(y, m - 1, d);
-    if (dt.getDate() !== d || dt.getMonth() !== m - 1 || dt < today) { setBadDate(true); setPicked(null); return; }
+    const dt = parseDay(n);
+    if (!dt || dt < today) { setBadDate(true); setPicked(null); return; }
     pick(dt);
   };
 
@@ -80,16 +96,11 @@ export default function Contact({ config }: { config: SiteConfig }) {
     e.preventDefault();
     if (status !== 'idle') return; // ignore clicks while sending or showing Sent
     const form = e.currentTarget, f = new FormData(form), name = String(f.get('name') ?? ''), email = String(f.get('email') ?? ''), phone = String(f.get('phone') ?? '');
-    let err = '', fields: Field[] = [];
-    if (!name.trim()) { err = 'Please add your name.'; fields = ['name']; }
-    else if (picked && !isMail(email)) { err = 'Add your email to confirm the meeting.'; fields = ['email']; }
-    else if (!email.trim() && !phone.trim()) { err = 'Add an email or a phone number.'; fields = ['email', 'phone']; }
-    else if (email.trim() && !isMail(email)) { err = 'That email doesn’t look right.'; fields = ['email']; }
-    else if (phone.trim() && !isPhone(phone)) { err = 'That phone number doesn’t look right.'; fields = ['phone']; }
-    setBad(fields);
-    if (err) {
-      setMsg({ ok: false, text: err });
-      form.querySelector<HTMLInputElement>(`[name="${fields[0]}"]`)?.focus();
+    const error = formError({ name, email, phone }, !!picked);
+    setBad(error?.fields ?? []);
+    if (error) {
+      setMsg({ ok: false, text: error.text });
+      form.querySelector<HTMLInputElement>(`[name="${error.fields[0]}"]`)?.focus();
       return;
     }
     // Success has no text: the button turns green with "Sent" (owner, 13 Dec), then is ready again.
@@ -115,8 +126,10 @@ export default function Contact({ config }: { config: SiteConfig }) {
     };
     setStatus('sending'); setMsg(null);
     try {
+      body['h-captcha-response'] = await captchaToken();
       const res = await fetch('https://api.web3forms.com/submit', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body),
+        signal: AbortSignal.timeout(contact.send_timeout_ms),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) throw new Error(data.message || `HTTP ${res.status}`);
@@ -124,6 +137,8 @@ export default function Contact({ config }: { config: SiteConfig }) {
     } catch {
       setStatus('idle');
       setMsg({ ok: false, text: 'Couldn’t send just now. Please try again, or email me directly.' });
+    } finally {
+      captcha.current?.resetCaptcha(); // a token works once
     }
   };
 
@@ -170,7 +185,7 @@ export default function Contact({ config }: { config: SiteConfig }) {
                   const dt = new Date(y, m, i + 1);
                   return (
                     <button key={i} type="button" className="cf-day" aria-label={fmtD.format(dt)} disabled={dt < today}
-                      aria-pressed={picked?.getTime() === dt.getTime()} onClick={() => pick(dt)}>{i + 1}</button>
+                      aria-current={dt.getTime() === today.getTime() ? 'date' : undefined} aria-pressed={picked?.getTime() === dt.getTime()} onClick={() => pick(dt)}>{i + 1}</button>
                   );
                 })}
                 {Array.from({ length: 42 - first - n }, (_, i) => <span key={`b${i}`} />)}
@@ -185,7 +200,7 @@ export default function Contact({ config }: { config: SiteConfig }) {
                 {WD.map((d) => <span key={d} className="cf-wd" aria-hidden="true">{d}</span>)}
                 {days.map((dt) => (
                   <button key={dt.getTime()} type="button" className="cf-day" aria-label={fmtD.format(dt)} disabled={dt < today}
-                    aria-pressed={picked?.getTime() === dt.getTime()} onClick={() => pick(dt)}>{dt.getDate()}</button>
+                    aria-current={dt.getTime() === today.getTime() ? 'date' : undefined} aria-pressed={picked?.getTime() === dt.getTime()} onClick={() => pick(dt)}>{dt.getDate()}</button>
                 ))}
               </div>
               <input className="cf-date" suppressHydrationWarning type="text" inputMode="numeric" placeholder="dd/mm/yyyy" maxLength={10} autoComplete="off"
@@ -195,17 +210,18 @@ export default function Contact({ config }: { config: SiteConfig }) {
             <div className="cf-sec">
               <h3>Send a message</h3>
               <p className="cf-sub">Name, and an email or phone.</p>
-              <form className="cf-form" suppressHydrationWarning noValidate onSubmit={onSubmit} aria-busy={status === 'sending'}>
+              <form className="cf-form" suppressHydrationWarning noValidate onSubmit={onSubmit} onFocus={() => setCaptchaOn(true)} aria-busy={status === 'sending'}>
                 <input type="checkbox" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ display: 'none' }} />
-                <label><span>Name <em>*</em></span><input name="name" suppressHydrationWarning autoComplete="name" required aria-invalid={invalid('name')} /></label>
-                <label>Email<input name="email" suppressHydrationWarning type="email" inputMode="email" autoComplete="email" aria-invalid={invalid('email')} /></label>
+                <label><span>Name <em>*</em></span><input name="name" maxLength={contact.max_length.name} suppressHydrationWarning autoComplete="name" required aria-invalid={invalid('name')} /></label>
+                <label>Email<input name="email" maxLength={contact.max_length.email} suppressHydrationWarning type="email" inputMode="email" autoComplete="email" aria-invalid={invalid('email')} /></label>
                 <label>Phone<input name="phone" suppressHydrationWarning type="tel" inputMode="tel" autoComplete="tel" aria-invalid={invalid('phone')} /></label>
-                <label className="cf-grow">Message (optional)<textarea name="message" suppressHydrationWarning /></label>
+                <label className="cf-grow">Message (optional)<textarea name="message" maxLength={contact.max_length.message} suppressHydrationWarning /></label>
                 <div className="cf-send">
                   <SendButton className="cf-btn" status={status} label={picked ? 'Request meeting' : 'Send message'} />
                   {/* Errors show as a small "!" (owner, 13 Dec); the red field outline says where. The words stay for screen readers and on hover. */}
                   <p className="cf-msg" role="status">{msg && <span className="cf-bang" title={msg.text}><span aria-hidden="true">!</span><span className="sr-only">{msg.text}</span></span>}</p>
                 </div>
+                {captchaOn && <HCaptcha ref={captcha} sitekey={contact.hcaptcha_sitekey} size="invisible" theme="dark" reCaptchaCompat={false} onLoad={() => { captchaReady.current = true; }} />}
               </form>
             </div>
           </div>

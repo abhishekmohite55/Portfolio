@@ -93,7 +93,8 @@ const ArrowR = () => (
 
 export default function ProjectCard({ project: p, statusColor, statusLabel }: { project: WorkProject; statusColor: string; statusLabel: string }) {
   // The 4th tool shows on the closed face only, like the original's restOnly stat.
-  const stats = p.tools.map((t, i) => ({ value: t.name, label: t.role, restOnly: i === 3 }));
+  // Memoized: draw and measure depend on it, so a new list would measure the card again on every render.
+  const stats = React.useMemo(() => p.tools.map((t, i) => ({ value: t.name, label: t.role, restOnly: i === 3 })), [p.tools]);
   const shownStats = stats.filter((s) => !s.restOnly);
   const scenes = p.shots.length
     ? p.shots.map((f, i) => ({ src: `/projects/${f}`, alt: `${p.name} screenshot ${i + 1}` }))
@@ -303,7 +304,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
     }
     let alive = true;
     const onFonts = () => { if (alive) measure(); };
-    document.fonts?.ready.then(onFonts);
+    void document.fonts?.ready.then(onFonts);
     document.fonts?.addEventListener('loadingdone', onFonts);
     const st = anim.current;
     return () => {

@@ -7,9 +7,10 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test lib/curtain.test.ts lib/hscroll.test.ts lib/count.test.ts lib/week.test.ts"
+    "test": "node --test lib/curtain.test.ts lib/hscroll.test.ts lib/count.test.ts lib/week.test.ts lib/form.test.ts"
   },
   "dependencies": {
+    "@hcaptcha/react-hcaptcha": "^2.2.0",
     "animejs": "^4.2.0",
     "clsx": "^2.1.1",
     "framer-motion": "^15.0.2",
@@ -26,7 +27,6 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "agentation": "^3.1.2",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.8.0"
   }
