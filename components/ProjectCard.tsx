@@ -71,9 +71,17 @@ const PLACEHOLDER =
       '<text x="952" y="470" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="40" letter-spacing="6" fill="#fff" fill-opacity=".38">SCREENSHOT COMING SOON</text></svg>',
   );
 
-// The GitHub mark (Simple Icons, CC0), drawn in the button's text colour.
+// "Live" on phones, where the buttons show logos only (owner, 13 Dec): Hugeicons external-link, stroke rounded (MIT).
+export const LiveMark = () => (
+  <svg className="live-mark" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+    <path d="M15 3H18C19.4142 3 20.1213 3 20.5607 3.43934C21 3.87868 21 4.58579 21 6V9M20 4L11 13" strokeLinejoin="round" />
+    <path d="M20 13C20 16.7712 20 18.6569 18.8284 19.8284C17.6569 21 15.7712 21 12 21H11C7.22876 21 5.34315 21 4.17157 19.8284C3 18.6569 3 16.7712 3 13V12C3 8.22876 3 6.34315 4.17157 5.17157C5.34315 4 7.22876 4 11 4" />
+  </svg>
+);
+
+// The GitHub mark (owner, 13 Dec): Font Awesome Free v7.3.1 brands "github", by @fontawesome, https://fontawesome.com/license/free (CC BY 4.0).
 const GitHubMark = () => (
-  <svg className="gh-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.930 0-1.310.465-2.380 1.235-3.220-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.910 1.23 3.220 0 4.610-2.805 5.625-5.475 5.920.42.36.81 1.096.81 2.220 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" /></svg>
+  <svg className="gh-mark" viewBox="0 0 640 640" aria-hidden="true"><path fill="currentColor" d="M280.5 426.5C214.5 418.5 168 371 168 309.5C168 284.5 177 257.5 192 239.5C185.5 223 186.5 188 194 173.5C214 171 241 181.5 257 196C276 190 296 187 320.5 187C345 187 365 190 383 195.5C398.5 181.5 426 171 446 173.5C453 187 454 222 447.5 239C463.5 258 472 283.5 472 309.5C472 371 425.5 417.5 358.5 426C375.5 437 387 461 387 488.5L387 540.5C387 555.5 399.5 564 414.5 558C505 523.5 576 433 576 321C576 179.5 461 64 319.5 64C178 64 64 179.5 64 321C64 432 134.5 524 229.5 558.5C243 563.5 256 554.5 256 541L256 501C249 504 240 506 232 506C199 506 179.5 488 165.5 454.5C160 441 154 433 142.5 431.5C136.5 431 134.5 428.5 134.5 425.5C134.5 419.5 144.5 415 154.5 415C169 415 181.5 424 194.5 442.5C204.5 457 215 463.5 227.5 463.5C240 463.5 248 459 259.5 447.5C268 439 274.5 431.5 280.5 426.5z" /></svg>
 );
 
 const ArrowL = () => (
@@ -93,7 +101,10 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
   const n = scenes.length;
   const main = p.links[0];
   // Short button text on every face (owner, 12 Dec): "GitHub" or "Live"; the full label stays for screen readers.
-  const short = (href: string) => (href.includes('github.com') ? <><GitHubMark />GitHub</> : 'Live');
+  // Phones show the logo only (owner, 13 Dec): .bl-txt is hidden there, and Live gets an external-link mark that only phones show.
+  const short = (href: string) => (href.includes('github.com')
+    ? <><GitHubMark /><span className="bl-txt">GitHub</span></>
+    : <><LiveMark /><span className="bl-txt">Live</span></>);
 
   const cardRef = React.useRef<HTMLDivElement>(null);
   const backRef = React.useRef<HTMLDivElement>(null);

@@ -180,13 +180,14 @@
 }
 
 @media (max-width:820px) {
+  /* Phones (owner, 13 Dec): the bar on top with the logo, icons only */
   .tabs {
-    top: auto;
-    bottom: 14px;
+    top: 12px;
     width: calc(100vw - 24px)
   }
 
-  .tabs .navlogo {
+  .tb-row a>span,
+  .tb-it>span {
     display: none
   }
 }

@@ -179,7 +179,7 @@ export default function Terminal({ config }: { config: SiteConfig }) {
         // Only the exact commands from the cards open vim.
         const snap = snaps.find((s) => vimCmd(s) === cmd.replace(/\s+/g, ' '));
         if (snap) { openVim(snap); return; }
-        if (name === 'vim') line(el('span', 'tm-r', 'vim: only the commands on the cards open here'), el('span', 'tm-d', '. copy one from a card'));
+        if (name === 'vim') line(el('span', 'tm-r', 'vim: only the commands on the cards open here'), el('span', 'tm-d', cardsRef.current?.offsetParent ? '. copy one from a card' : '. type help to see them'));
         else (CMDS[name] ?? (() => line(el('span', 'tm-r', `command not found: ${name}`), el('span', 'tm-d', '. try '), el('span', 'tm-g', 'help'))))();
         if (name !== 'clear') line('');
       }

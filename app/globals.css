@@ -9,6 +9,9 @@
 @font-face{font-family:'IBM Plex Mono';font-weight:400;font-display:swap;src:url(/fonts/IBMPlexMono-normal-400.woff2) format('woff2')}
 @font-face{font-family:'JetBrains Mono';font-weight:100 800;font-display:swap;src:url(/fonts/JetBrainsMono-latin-var.woff2) format('woff2')}
 @font-face{font-family:'EB Garamond';font-style:italic;font-weight:400;font-display:swap;src:url(/fonts/EBGaramond-italic-400.woff2) format('woff2')}
+/* 700 sans and 600 italic serif: the bolder phone headline (owner, 13 Dec) */
+@font-face{font-family:'Be Vietnam Pro';font-weight:700;font-display:swap;src:url(/fonts/BeVietnamPro-normal-700.woff2) format('woff2')}
+@font-face{font-family:'EB Garamond';font-style:italic;font-weight:600;font-display:swap;src:url(/fonts/EBGaramond-italic-600.woff2) format('woff2')}
 
 /* VOICE: quiet, cinematic, monochrome; a coder's profile.
    A fixed ASCII field, white on black. Inside a U-shaped opening the same field runs
@@ -82,10 +85,10 @@ html.intro-lock,html.intro-lock body{overflow:hidden;overscroll-behavior:none}
 /* Everything on the landing and the page below is drawn at config.yaml layout.scale.
    Set on the children: .col and .after are moved in px by Home.tsx, and zoom would scale that move.
    The strips stay full size so they still reach the screen edge. */
-.mob,.sk-row,.tm-wrap,.ct-grid,.cf-card,.cf-foot{zoom:calc(var(--scale) * var(--ui,1))}
+.sk-row,.tm-wrap,.ct-grid,.cf-card,.cf-foot{zoom:calc(var(--scale) * var(--ui,1))}
 .col > *{zoom:var(--scale)} /* the landing hero keeps its size from before layout.size (owner, 12 Dec) */
 /* layout.size: the rest of the page at the same size step, so it looks like the browser at 90% (owner, 12 Dec). Heights still come
-   from the real screen (dvh), so every section keeps filling it. */
+   from the real screen (svh), so every section keeps filling it. */
 .tabs,.tstrip,.wband,.rmc-flip,.work-head,section > .eyebrow,section > h2,.cf-wrap > .eyebrow,.cf-wrap > h2{zoom:var(--ui,1)}
 /* Section headings (eyebrow + h2) and the Projects cards are never zoomed, so every heading is one size and starts
    at the same left edge (owner, 12 Dec: "make the font size same across all the heading and the postions aligned to left").
@@ -94,21 +97,21 @@ html.intro-lock,html.intro-lock body{overflow:hidden;overscroll-behavior:none}
 /* A section with a strip under it fills one screen together with the strip, so every strip sits where the landing's
    first strip sits: 46px tall, 24px above the foot of the screen (owner, 12 Dec). 88px on top clears the tab bar;
    every heading starts there. */
-.work,.skl,.code{min-height:calc(100dvh - 70px);padding:88px 0 24px;display:flex;flex-direction:column}
-.certs{padding-top:88px;min-height:100dvh} /* a full screen, so Contact's heading never peeks in at its foot */
+.work,.skl,.code{min-height:calc(100svh - 70px);padding:88px 0 24px;display:flex;flex-direction:column}
+.certs{padding-top:88px;min-height:100svh} /* a full screen, so Contact's heading never peeks in at its foot */
 .strips{margin-bottom:24px}
 
 /* Horizontal scroll (owner, 12 Dec; components/Home.tsx, lib/hscroll.ts). From Projects on, one pinned screen: each section
    is a page stacked in .hz, and the scroll moves its parts sideways, right to left. Phones keep the normal page (stage 8). */
 @media (min-width:821px){
-  .hz{position:relative;height:100dvh;margin:0 calc(-1 * clamp(20px,6vw,96px));overflow-x:clip}
+  .hz{position:relative;height:100svh;margin:0 calc(-1 * clamp(20px,6vw,96px));overflow-x:clip}
   .hz-page{position:absolute;top:0;left:0;right:0;padding:0 clamp(20px,6vw,96px)}
   /* Pages overlap: only the parts that move take the mouse (hidden ones don't), so a page on top never blocks the one
      in view. Containers stay transparent to it: .tm-wrap spanning the screen blocked every card (12 Dec). */
   .hz-page{pointer-events:none}
   .hz-page :is(.work-row > *,.sk-row > *,.wband,.tm,.tm-card,.ct-card,.cf-card,.cf-foot,.tstrip,.work-head,.eyebrow,h2){pointer-events:auto}
   .hz .work-row,.hz .sk-row{overflow:visible;scroll-snap-type:none}
-  .hz .certs{min-height:calc(100dvh - 70px);padding:88px 0 24px;display:flex;flex-direction:column}
+  .hz .certs{min-height:calc(100svh - 70px);padding:88px 0 24px;display:flex;flex-direction:column}
   .hz .contact{justify-content:flex-start}
   .hz .contact .eyebrow{margin-bottom:18px} /* Get in touch sits where every other heading sits; the footer's space stays below */
 }
@@ -165,8 +168,8 @@ html.intro-lock,html.intro-lock body{overflow:hidden;overscroll-behavior:none}
 @media (hover:hover) and (pointer:fine){.proj a:hover b{text-decoration:underline;text-underline-offset:3px}}
 
 /* page under the curtain once it is closed */
-.spacer{height:calc(100dvh - 46px - 48px)} /* leaves room for the first strip (46px) at the foot of the landing */ /* the landing; the page below starts right under it and scrolls in with the U (no pin) */
-.after{position:fixed;top:0;left:0;right:0;opacity:0;will-change:transform,opacity;z-index:3;background:transparent;min-height:100dvh;padding:24px clamp(20px,6vw,96px) 12vh}
+.spacer{height:calc(100svh - 46px - 48px)} /* leaves room for the first strip (46px) at the foot of the landing */ /* the landing; the page below starts right under it and scrolls in with the U (no pin) */
+.after{position:fixed;top:0;left:0;right:0;opacity:0;will-change:transform,opacity;z-index:3;background:transparent;min-height:100svh;padding:24px clamp(20px,6vw,96px) 12vh}
 /* :where keeps these defaults weaker than component classes (stage 3 cards use p and h2). */
 :where(.after) h2{margin:0 0 12px;font-size:clamp(28px,3vw,44px);font-weight:600;letter-spacing:-.02em}
 :where(.after) p{margin:0;max-width:56ch;font-size:17px;line-height:1.6;color:var(--muted)}
@@ -200,13 +203,26 @@ html.intro-lock,html.intro-lock body{overflow:hidden;overscroll-behavior:none}
   .trow{overflow-x:auto}
   .tset+.tset{display:none}
 }
-.mob{display:none}
-.mob h2 em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em}
+.cta,.uhead{display:none}
 
+/* Phones (owner, 13 Dec): nav on top, the headline, the character on a white box, then the hero text (no badge), then Book a call
+   and Get in touch, then the strip. "Building right now" is dropped. Home.tsx layout() places the U, .hero, .cta and the spacer. */
 @media (max-width:820px){
-  .col{display:none}
-  .mob{display:block;margin-bottom:64px}
-  .mob .proj{display:block;position:static;width:auto;text-align:left;margin-top:40px}
+  .proj-wrap,.hero .badge,.hero h1,.hero .btns{display:none}
+  /* the headline above the character; Home.tsx layout() sets its size (as wide as the screen) and its place (owner, 13 Dec) */
+  .uhead{display:block;position:absolute;left:0;right:0;margin:0;text-align:center;white-space:nowrap;
+    font-weight:700;line-height:1.06;letter-spacing:-.025em;color:var(--ink)}
+  .uhead em{font-family:var(--font-serif);font-style:italic;font-weight:600;font-size:1.12em;letter-spacing:-.01em}
+  .uhead .w{display:inline-block}
+  .hero{top:0;bottom:auto;left:20px;right:20px;justify-content:flex-start}
+  /* each line of the text on one line (owner, 13 Dec). shortcut: sized for the longest line, 43 characters; change 26.5 if the text gets longer */
+  .hero p{margin-bottom:18px;white-space:pre;font-size:min(17px,calc((100vw - 40px) / 26.5 / var(--scale)))}
+  .cta{display:flex;top:0;bottom:auto;left:20px;right:20px;align-items:center}
+  .cta .btns{justify-content:center}
+  .tstrip h3{display:none} /* the strip's name stays for screen readers (aria-label on the section) */
+  /* Every section is one screen (--sh, lib/viewport.ts): the heading starts 78px from the top and the strip ends 5px above the foot. */
+  .work,.skl,.code,.certs{min-height:calc(var(--sh,100svh) - 42px * var(--ui,1) - 5px);padding:78px 0 14px;display:flex;flex-direction:column}
+  .strips{margin-bottom:5px}
 }
 @media (prefers-reduced-motion:reduce){
   .aurora span,.proj .dot,.caret{animation:none}
