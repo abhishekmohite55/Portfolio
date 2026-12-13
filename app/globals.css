@@ -9,6 +9,9 @@
 @font-face{font-family:'IBM Plex Mono';font-weight:400;font-display:swap;src:url(/fonts/IBMPlexMono-normal-400.woff2) format('woff2')}
 @font-face{font-family:'JetBrains Mono';font-weight:100 800;font-display:swap;src:url(/fonts/JetBrainsMono-latin-var.woff2) format('woff2')}
 @font-face{font-family:'EB Garamond';font-style:italic;font-weight:400;font-display:swap;src:url(/fonts/EBGaramond-italic-400.woff2) format('woff2')}
+/* 700 sans and 600 italic serif: the bolder phone headline (owner, 13 Dec) */
+@font-face{font-family:'Be Vietnam Pro';font-weight:700;font-display:swap;src:url(/fonts/BeVietnamPro-normal-700.woff2) format('woff2')}
+@font-face{font-family:'EB Garamond';font-style:italic;font-weight:600;font-display:swap;src:url(/fonts/EBGaramond-italic-600.woff2) format('woff2')}
 
 /* VOICE: quiet, cinematic, monochrome; a coder's profile.
    A fixed ASCII field, white on black. Inside a U-shaped opening the same field runs
@@ -209,7 +212,7 @@ html.intro-lock,html.intro-lock body{overflow:hidden;overscroll-behavior:none}
   /* the headline inverted (black) inside the U, under the nav and behind the character (owner, 13 Dec) */
   .uhead{display:block;position:absolute;top:76px;left:15%;right:15%;margin:0;padding:0 10px;text-align:center;
     font-weight:700;font-size:min(30px,6.6vw);line-height:1.06;letter-spacing:-.025em;color:var(--curtain)}
-  .uhead em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em}
+  .uhead em{font-family:var(--font-serif);font-style:italic;font-weight:600;font-size:1.12em;letter-spacing:-.01em}
   .uhead .w{display:inline-block}
   .hero{top:0;bottom:auto;left:20px;right:20px;justify-content:flex-start}
   /* each line of the text on one line (owner, 13 Dec). shortcut: sized for the longest line, 43 characters; change 26.5 if the text gets longer */

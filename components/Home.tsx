@@ -109,21 +109,21 @@ export default function Home({ config }: { config: SiteConfig }) {
     const W = innerWidth, H = viewH(), hero = r.hero.current!, cta = r.cta.current!, spacer = r.spacer.current!, desk = 0.045 * H;
     let room = Infinity;
     if (narrow()) {
-      // Top down (owner, 13 Dec: less space between headline and character): headline, the character just under it
-      // (his head may overlap its last line a little), the U floor at his desk, then the text and the buttons.
+      // Bottom up (owner, 13 Dec, comments on round 6): the first strip 6px above the foot of the screen, the buttons and the
+      // text close above it, the U floor just above the text; the character sits lower and fills the space under the headline
+      // (his head may overlap its last line a little). .after has 24px padding on top, so the spacer ends 24px above the strip.
       const textH = hero.getBoundingClientRect().height, ctaH = cta.offsetHeight; // the hero's buttons are hidden on phones
-      const headBottom = 76 + r.uhead.current!.offsetHeight - 16;
-      const ch = Math.min(H * 0.48, (W * (NARROW.b - NARROW.a) * 0.86) / aspect.current);
-      const floor = headBottom + ch - desk;
+      const strip = document.querySelector('.after > .strips')?.getBoundingClientRect().height ?? 0;
+      const headBottom = 76 + r.uhead.current!.offsetHeight - 16, MIN_CH = 200; // short screens: the character keeps this height
+      const fit = (H - 6 - strip - 18 - ctaH - textH - 14 - desk) + desk - headBottom; // room for him if all of it fits the screen
+      const ch = Math.min(H * 0.6, (W * (NARROW.b - NARROW.a)) / aspect.current, Math.max(MIN_CH, fit)); // arms may pass the U walls
+      const textTop = Math.max(headBottom + ch - desk, H - 6 - strip - 18 - ctaH - textH - 14 - desk) + desk + 14;
+      const floor = textTop - 14 - desk;
       phone.current = { ...NARROW, y3: floor / H };
       room = ch;
-      // The first strip sits 6px above the foot of the screen (owner, 13 Dec); the buttons sit midway between text and strip.
-      // .after has 24px padding on top, so the spacer ends 24px above the strip.
-      const textTop = floor + desk + 14, strip = document.querySelector('.after > .strips')?.getBoundingClientRect().height ?? 0;
-      const stripTop = Math.max(textTop + textH + ctaH + 28, H - 6 - strip);
       hero.style.top = `${textTop}px`;
-      cta.style.top = `${(textTop + textH + stripTop - ctaH) / 2}px`;
-      spacer.style.height = `${stripTop - 24}px`;
+      cta.style.top = `${textTop + textH}px`;
+      spacer.style.height = `${textTop + textH + ctaH + 18 - 24}px`;
     } else hero.style.top = cta.style.top = spacer.style.height = '';
     const m = shape();
     const ch = Math.min(H * config.character.height, room, (W * (m.b - m.a) * 0.86) / aspect.current);
