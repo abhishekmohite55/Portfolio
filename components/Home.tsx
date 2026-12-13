@@ -99,23 +99,25 @@ export default function Home({ config }: { config: SiteConfig }) {
   const aspect = useRef(0.9);
   const layoutRef = useRef<() => void>(() => {});
   const ASCII_DIM = config.layout.ascii_dark; // opacity of the dark ASCII field, so text on top stays readable
-  const phone = useRef<Shape>(NARROW); // the phone U, measured in layout() so it sits between the hero text and the buttons
+  const phone = useRef<Shape>(NARROW); // the phone U, measured in layout() so the hero text and buttons fit under it
   const shape = () => (narrow() ? phone.current : wideShape(config.layout.backdrop_width));
 
   // Character sits at the U floor like at a desk: the laptop reaches a little past the floor (his 12 Dec screenshot).
-  // Phones (owner, 13 Dec): nav on top, then the hero text, then the U with the character, then the two buttons, then the strip.
+  // Phones (owner, 13 Dec): nav on top inside the U, the U from the top with the character, then the hero text,
+  // then the two buttons, then the strip. "Building right now" is dropped.
   const layout = useCallback(() => {
-    const W = innerWidth, H = viewH(), cta = r.cta.current!, spacer = r.spacer.current!;
+    const W = innerWidth, H = viewH(), hero = r.hero.current!, cta = r.cta.current!, spacer = r.spacer.current!, desk = 0.045 * H;
+    let room = Infinity;
     if (narrow()) {
-      const hero = r.hero.current!, shift = parseFloat(hero.style.translate.split(' ')[1] || '0'); // undo the scroll move while measuring
-      const top = hero.getBoundingClientRect().bottom - shift; // under the hero text and its bottom margin (its buttons are hidden on phones)
-      const ctaH = cta.offsetHeight, desk = 0.045 * H;
-      const floor = Math.max(top + 220, H - 16 - ctaH - 14 - desk);
-      phone.current = { ...NARROW, y0: top / H, y3: floor / H };
-      cta.style.top = `${floor + desk + 14}px`;
-      spacer.style.height = `${floor + desk + 14 + ctaH + 28}px`;
-    } else { cta.style.top = ''; spacer.style.height = ''; }
-    const m = shape(), room = (m.y3 - (m.y0 ?? 0)) * H * 0.82 + 0.045 * H; // phones: a bit smaller than the U (owner, 13 Dec)
+      const textH = hero.getBoundingClientRect().height, ctaH = cta.offsetHeight; // the hero's buttons are hidden on phones
+      const floor = Math.max(H * 0.5, H - 12 - ctaH - textH - desk);
+      phone.current = { ...NARROW, y3: floor / H };
+      room = (floor - 76) * 0.9 + desk; // below the nav bar, a bit smaller than the U (owner, 13 Dec)
+      hero.style.top = `${floor + desk + 16}px`;
+      cta.style.top = `${floor + desk + 16 + textH}px`;
+      spacer.style.height = `${floor + desk + 16 + textH + ctaH + 28}px`;
+    } else hero.style.top = cta.style.top = spacer.style.height = '';
+    const m = shape();
     const ch = Math.min(H * config.character.height, room, (W * (m.b - m.a) * 0.86) / aspect.current);
     Object.assign(r.character.current!.style, { height: `${ch}px`, width: `${ch * aspect.current}px`, top: `${H * (m.y3 + 0.045) - ch}px` });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

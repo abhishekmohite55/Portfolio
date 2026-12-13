@@ -1,8 +1,7 @@
 // The U opening (white, with the character inside), as an SVG path. From his 12 Dec screenshot:
 // straight walls down from the top edge at a and b, a flat floor at y3, rounded bottom corners.
 // a, b, y3 are shares of the screen width and height; r is the corner radius as a share of the opening width.
-// y0 (phones): where the walls start, as a share of the screen height; 0 = from the top edge.
-export type Shape = { a: number; b: number; y0?: number; y3: number; r: number };
+export type Shape = { a: number; b: number; y3: number; r: number };
 
 export const WIDE: Shape = { a: 0.327, b: 0.673, y3: 0.78, r: 0.075 }; // his 12 Dec screenshot (character at a desk)
 // The wide U centred on the screen, `width` a share of the screen width (config.yaml layout.backdrop_width).
@@ -25,7 +24,7 @@ const CORNER: [number, number][][] = [
 // dy shifts the whole opening (negative = up): the drop-in from above, then the page scroll.
 export function holePath(W: number, H: number, m: Shape, dy = 0): string {
   const f = (v: number) => v.toFixed(1);
-  const x0 = m.a * W + INSET, x1 = m.b * W - INSET, top = (m.y0 ?? 0) * H + dy, bot = m.y3 * H - INSET + dy;
+  const x0 = m.a * W + INSET, x1 = m.b * W - INSET, top = dy, bot = m.y3 * H - INSET + dy;
   const R = Math.max(0, Math.min(m.r * (x1 - x0), (x1 - x0) / 2 / K, (bot - top) / K));
   // corner at (cx, cy); u: unit vector back along the incoming edge, v: along the outgoing edge
   const corner = (cx: number, cy: number, u: [number, number], v: [number, number]) =>
