@@ -37,7 +37,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     '--font-code': '"JetBrains Mono", ui-monospace, monospace',
   } as CSSProperties;
   return (
-    <html lang="en" style={vars}>
+    // suppressHydrationWarning here and on the contact form fields: Chrome on iPhone adds __gcr* attributes for autofill (13 Dec).
+    <html lang="en" style={vars} suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

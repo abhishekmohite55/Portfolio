@@ -172,19 +172,19 @@ export default function Contact({ config }: { config: SiteConfig }) {
                 })}
                 {Array.from({ length: 42 - first - n }, (_, i) => <span key={`b${i}`} />)}
               </div>
-              <input className="cf-date" type="text" inputMode="numeric" placeholder="dd/mm/yyyy" maxLength={10} autoComplete="off"
+              <input className="cf-date" suppressHydrationWarning type="text" inputMode="numeric" placeholder="dd/mm/yyyy" maxLength={10} autoComplete="off"
                 aria-label="Meeting date, dd/mm/yyyy" value={typed} aria-invalid={badDate || undefined} onChange={(e) => onType(e.target.value)} />
             </div>
 
             <div className="cf-sec">
               <h3>Send a message</h3>
               <p className="cf-sub">Name, and an email or phone.</p>
-              <form className="cf-form" noValidate onSubmit={onSubmit} aria-busy={status === 'sending'}>
+              <form className="cf-form" suppressHydrationWarning noValidate onSubmit={onSubmit} aria-busy={status === 'sending'}>
                 <input type="checkbox" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ display: 'none' }} />
-                <label><span>Name <em>*</em></span><input name="name" autoComplete="name" required aria-invalid={invalid('name')} /></label>
-                <label>Email<input name="email" type="email" inputMode="email" autoComplete="email" aria-invalid={invalid('email')} /></label>
-                <label>Phone<input name="phone" type="tel" inputMode="tel" autoComplete="tel" aria-invalid={invalid('phone')} /></label>
-                <label className="cf-grow">Message (optional)<textarea name="message" /></label>
+                <label><span>Name <em>*</em></span><input name="name" suppressHydrationWarning autoComplete="name" required aria-invalid={invalid('name')} /></label>
+                <label>Email<input name="email" suppressHydrationWarning type="email" inputMode="email" autoComplete="email" aria-invalid={invalid('email')} /></label>
+                <label>Phone<input name="phone" suppressHydrationWarning type="tel" inputMode="tel" autoComplete="tel" aria-invalid={invalid('phone')} /></label>
+                <label className="cf-grow">Message (optional)<textarea name="message" suppressHydrationWarning /></label>
                 <div className="cf-send">
                   <SendButton className="cf-btn" status={status} label={picked ? 'Request meeting' : 'Send message'} />
                   {/* Errors show as a small "!" (owner, 13 Dec); the red field outline says where. The words stay for screen readers and on hover. */}
