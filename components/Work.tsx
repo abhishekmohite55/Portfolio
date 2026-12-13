@@ -21,7 +21,7 @@ export default function Work({ config }: { config: SiteConfig }) {
       el.style.setProperty('--card-fit', `${Math.ceil(need)}px`);
     };
     fit();
-    document.fonts.ready.then(fit);
+    void document.fonts.ready.then(fit);
     addEventListener('resize', fit);
     return () => removeEventListener('resize', fit);
   }, []);

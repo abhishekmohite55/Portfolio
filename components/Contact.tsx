@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import HCaptcha from '@hcaptcha/react-hcaptcha';
 import type { SiteConfig } from '@/lib/config';
+import { formError, parseDay, type Field } from '@/lib/form';
 import { weekOf } from '@/lib/week';
 import Headline from './Headline';
 import { SendButton, type SendStatus } from './ui/xevrion-send-button';
@@ -44,15 +45,11 @@ const fmtM = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }
 const fmtD = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const fmtS = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const dmy = (d: Date) => [d.getDate(), d.getMonth() + 1].map((n) => String(n).padStart(2, '0')).join('/') + '/' + d.getFullYear();
-const isMail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
-const isPhone = (v: string) => /^\+?[\d\s()-]{7,20}$/.test(v.trim()) && v.replace(/\D/g, '').length >= 7;
 const FORM_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
 const startOfToday = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
 // The first render uses a fixed day, the same on the server and in the browser; the visitor's own date replaces it right after.
 const FIRST_RENDER_DAY = new Date(2000, 0, 1);
 const CAPTCHA_LOAD_MS = 10000; // give up if hCaptcha has not loaded by then (blocked or offline)
-
-type Field = 'name' | 'email' | 'phone';
 
 export default function Contact({ config }: { config: SiteConfig }) {
   const { contact, footer } = config;
@@ -90,8 +87,8 @@ export default function Contact({ config }: { config: SiteConfig }) {
     setTyped([n.slice(0, 2), n.slice(2, 4), n.slice(4)].filter(Boolean).join('/'));
     setBadDate(false);
     if (n.length < 8) return;
-    const d = +n.slice(0, 2), m = +n.slice(2, 4), y = +n.slice(4), dt = new Date(y, m - 1, d);
-    if (dt.getDate() !== d || dt.getMonth() !== m - 1 || dt < today) { setBadDate(true); setPicked(null); return; }
+    const dt = parseDay(n);
+    if (!dt || dt < today) { setBadDate(true); setPicked(null); return; }
     pick(dt);
   };
 
@@ -99,16 +96,11 @@ export default function Contact({ config }: { config: SiteConfig }) {
     e.preventDefault();
     if (status !== 'idle') return; // ignore clicks while sending or showing Sent
     const form = e.currentTarget, f = new FormData(form), name = String(f.get('name') ?? ''), email = String(f.get('email') ?? ''), phone = String(f.get('phone') ?? '');
-    let err = '', fields: Field[] = [];
-    if (!name.trim()) { err = 'Please add your name.'; fields = ['name']; }
-    else if (picked && !isMail(email)) { err = 'Add your email to confirm the meeting.'; fields = ['email']; }
-    else if (!email.trim() && !phone.trim()) { err = 'Add an email or a phone number.'; fields = ['email', 'phone']; }
-    else if (email.trim() && !isMail(email)) { err = 'That email doesn’t look right.'; fields = ['email']; }
-    else if (phone.trim() && !isPhone(phone)) { err = 'That phone number doesn’t look right.'; fields = ['phone']; }
-    setBad(fields);
-    if (err) {
-      setMsg({ ok: false, text: err });
-      form.querySelector<HTMLInputElement>(`[name="${fields[0]}"]`)?.focus();
+    const error = formError({ name, email, phone }, !!picked);
+    setBad(error?.fields ?? []);
+    if (error) {
+      setMsg({ ok: false, text: error.text });
+      form.querySelector<HTMLInputElement>(`[name="${error.fields[0]}"]`)?.focus();
       return;
     }
     // Success has no text: the button turns green with "Sent" (owner, 13 Dec), then is ready again.

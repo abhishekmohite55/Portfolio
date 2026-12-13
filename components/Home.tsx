@@ -414,7 +414,7 @@ export default function Home({ config }: { config: SiteConfig }) {
     document.addEventListener('click', toSection);
     const ro = new ResizeObserver(fit);
     ro.observe(r.after.current!);
-    document.fonts.ready.then(() => { if (alive) { layoutRef.current(); fit(); } }); // phones measure the hero text: again with the real font
+    void document.fonts.ready.then(() => { if (alive) { layoutRef.current(); fit(); } }); // phones measure the hero text: again with the real font
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onResize);
     raf = requestAnimationFrame(loop);
