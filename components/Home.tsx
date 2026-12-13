@@ -117,9 +117,13 @@ export default function Home({ config }: { config: SiteConfig }) {
       const floor = headBottom + ch - desk;
       phone.current = { ...NARROW, y3: floor / H };
       room = ch;
-      hero.style.top = `${floor + desk + 14}px`;
-      cta.style.top = `${floor + desk + 14 + textH}px`;
-      spacer.style.height = `${floor + desk + 14 + textH + ctaH + 28}px`;
+      // The first strip sits 6px above the foot of the screen (owner, 13 Dec); the buttons sit midway between text and strip.
+      // .after has 24px padding on top, so the spacer ends 24px above the strip.
+      const textTop = floor + desk + 14, strip = document.querySelector('.after > .strips')?.getBoundingClientRect().height ?? 0;
+      const stripTop = Math.max(textTop + textH + ctaH + 28, H - 6 - strip);
+      hero.style.top = `${textTop}px`;
+      cta.style.top = `${(textTop + textH + stripTop - ctaH) / 2}px`;
+      spacer.style.height = `${stripTop - 24}px`;
     } else hero.style.top = cta.style.top = spacer.style.height = '';
     const m = shape();
     const ch = Math.min(H * config.character.height, room, (W * (m.b - m.a) * 0.86) / aspect.current);
