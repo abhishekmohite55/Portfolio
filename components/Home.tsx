@@ -109,14 +109,17 @@ export default function Home({ config }: { config: SiteConfig }) {
     const W = innerWidth, H = viewH(), hero = r.hero.current!, cta = r.cta.current!, spacer = r.spacer.current!, desk = 0.045 * H;
     let room = Infinity;
     if (narrow()) {
+      // Top down (owner, 13 Dec: less space between headline and character): headline, the character just under it
+      // (his head may overlap its last line a little), the U floor at his desk, then the text and the buttons.
       const textH = hero.getBoundingClientRect().height, ctaH = cta.offsetHeight; // the hero's buttons are hidden on phones
-      const floor = Math.max(H * 0.5, H - 12 - ctaH - textH - desk);
+      const headBottom = 76 + r.uhead.current!.offsetHeight - 16;
+      const ch = Math.min(H * 0.48, (W * (NARROW.b - NARROW.a) * 0.86) / aspect.current);
+      const floor = headBottom + ch - desk;
       phone.current = { ...NARROW, y3: floor / H };
-      // The headline sits in the U under the nav, behind the character; his head may overlap its last line a little.
-      room = (floor - (76 + r.uhead.current!.offsetHeight - 24)) * 0.9 + desk;
-      hero.style.top = `${floor + desk + 16}px`;
-      cta.style.top = `${floor + desk + 16 + textH}px`;
-      spacer.style.height = `${floor + desk + 16 + textH + ctaH + 28}px`;
+      room = ch;
+      hero.style.top = `${floor + desk + 14}px`;
+      cta.style.top = `${floor + desk + 14 + textH}px`;
+      spacer.style.height = `${floor + desk + 14 + textH + ctaH + 28}px`;
     } else hero.style.top = cta.style.top = spacer.style.height = '';
     const m = shape();
     const ch = Math.min(H * config.character.height, room, (W * (m.b - m.a) * 0.86) / aspect.current);
