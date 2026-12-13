@@ -179,6 +179,19 @@
   mask-composite: exclude
 }
 
+/* Small laptops: the tab names touched. A wider bar and slightly smaller names; from 1366px up nothing changes. */
+@media (min-width:821px) and (max-width:1365px) {
+  .tabs {
+    width: calc(var(--bw) * 100vw - 12px);
+    padding-left: 14px
+  }
+
+  .tb-row a,
+  .tb-it {
+    font-size: 10px
+  }
+}
+
 @media (max-width:820px) {
   /* Phones (owner, 13 Dec): the bar on top with the logo, icons only */
   .tabs {
