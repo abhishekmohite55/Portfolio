@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import type { NavItem } from '@/lib/config';
 import { hzTops, jumpTo } from '@/lib/hscroll';
+import { narrow, syncHeight, viewH } from '@/lib/viewport';
 
 // Liquid glass tab bar (from navbar_prompt.txt, 12 Dec), made dark for this site: a glass bar, and a glass lens
 // that springs to the active tab, lifts and magnifies on a tap, and can be dragged between tabs.
@@ -31,6 +32,15 @@ export function sectionTop(id: string): number | null {
   const el = document.getElementById(id), after = document.querySelector('.after'), ghost = document.querySelector<HTMLElement>('.after-ghost');
   if (!el || !after || !ghost || !after.contains(el)) return null;
   return ghost.offsetTop + (el.closest('.cf') ?? el).getBoundingClientRect().top - after.getBoundingClientRect().top;
+}
+
+// Go to a section. Phones first fit the sections to the screen as it is now (browser bar shown or hidden), so the heading
+// and the strip land in the same place every time (owner, 13 Dec). The resize event makes Home.tsx lay out again, at once.
+export function goTo(id: string): boolean {
+  if (sectionTop(id) === null) return false;
+  if (narrow() && viewH() !== innerHeight) { syncHeight(true); dispatchEvent(new Event('resize')); }
+  jumpTo(sectionTop(id)!);
+  return true;
 }
 
 export default function TabBar({ items }: { items: NavItem[] }) {
@@ -146,15 +156,14 @@ export default function TabBar({ items }: { items: NavItem[] }) {
     const i = g.current.moved ? nearest(s.tx + s.vx * 0.03) : downAt.current;
     if (g.current.moved) s.tl = 0;
     pick(i, !g.current.moved);
-    const t = sectionTop(items[i].href.slice(1));
-    if (t !== null) jumpTo(t);
+    goTo(items[i].href.slice(1));
   };
 
   const row = (cls: string, withLinks: boolean) => (
     <div className={cls} style={{ '--n': items.length } as CSSProperties}>
       {items.map((it, i) => withLinks ? (
         <a key={it.href} href={it.href} aria-current={i === active ? 'true' : undefined}
-          onClick={(e) => { e.preventDefault(); if (!e.detail) { pick(i, true); const t = sectionTop(it.href.slice(1)); if (t !== null) jumpTo(t); } }}>
+          onClick={(e) => { e.preventDefault(); if (!e.detail) { pick(i, true); goTo(it.href.slice(1)); } }}>
           {ICONS[it.icon]}<span>{it.label}</span>
         </a>
       ) : <span key={it.href} className="tb-it">{ICONS[it.icon]}<span>{it.label}</span></span>)}

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { animate, stagger, utils } from 'animejs';
 import type { SiteConfig } from '@/lib/config';
-import { holePath, NARROW, wideShape } from '@/lib/curtain';
+import { holePath, NARROW, wideShape, type Shape } from '@/lib/curtain';
 import { runAscii } from '@/lib/ascii';
 import { tilt } from '@/lib/tilt';
 import Character from './Character';
@@ -13,9 +13,10 @@ import Work from './Work';
 import Certs from './Certs';
 import Skills from './Skills';
 import Contact from './Contact';
-import { at, hzTops, jump, jumpTo, LAG, nearest, STEP, type Seg } from '@/lib/hscroll';
+import { at, hzTops, jump, LAG, nearest, STEP, type Seg } from '@/lib/hscroll';
 import { countUp } from '@/lib/count';
-import TabBar, { sectionTop } from './TabBar';
+import { narrow, syncHeight, viewH } from '@/lib/viewport';
+import TabBar, { goTo } from './TabBar';
 
 // Flow: 1 `>whoami` types in a block on black · 2 the ASCII field fades in (and never moves
 // or restarts after that) · 3 the whoami block glides above the name, the name fades in ·
@@ -27,7 +28,6 @@ import TabBar, { sectionTop } from './TabBar';
 const TYPE_MS = 90;       // ms per typed character (plus up to 50ms jitter)
 const LOGO_MS = 45;       // ms per logo character
 const SCROLL_LAG = 0.12;   // s; smoothing of scroll so wheel steps glide
-const narrow = () => innerWidth <= 820;
 // GitHub and live app links open in a new tab (owner, 12 Dec); in-page links (#…) stay.
 const newTab = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
 // Section heading parts, swapped between pages of the horizontal scroll.
@@ -83,18 +83,49 @@ export default function Home({ config }: { config: SiteConfig }) {
     intro: useRef<HTMLDivElement>(null), pool: useRef<HTMLDivElement>(null),
     who: useRef<HTMLSpanElement>(null), name: useRef<HTMLHeadingElement>(null), role: useRef<HTMLSpanElement>(null),
     character: useRef<HTMLDivElement>(null), logo: useRef<HTMLAnchorElement>(null), links: useRef<HTMLElement>(null),
-    curtain: useRef<HTMLDivElement>(null), hero: useRef<HTMLElement>(null), proj: useRef<HTMLDivElement>(null),
+    curtain: useRef<HTMLDivElement>(null), hero: useRef<HTMLElement>(null), proj: useRef<HTMLDivElement>(null), cta: useRef<HTMLDivElement>(null), uhead: useRef<HTMLHeadingElement>(null),
+    spacer: useRef<HTMLDivElement>(null),
     after: useRef<HTMLElement>(null), ghost: useRef<HTMLDivElement>(null), hz: useRef<HTMLDivElement>(null),
   };
   const [tracking, setTracking] = useState(false);
   const aspect = useRef(0.9);
   const layoutRef = useRef<() => void>(() => {});
   const ASCII_DIM = config.layout.ascii_dark; // opacity of the dark ASCII field, so text on top stays readable
-  const shape = () => (narrow() ? NARROW : wideShape(config.layout.backdrop_width));
+  const phone = useRef<Shape>(NARROW); // the phone box behind the character, measured in layout()
+  const shape = () => (narrow() ? phone.current : wideShape(config.layout.backdrop_width));
 
   // Character sits at the U floor like at a desk: the laptop reaches a little past the floor (his 12 Dec screenshot).
+  // Phones (owner, 13 Dec, ref/image.png): nav, the headline in white on black, the character on a white box with rounded
+  // corners (hair over its top edge, laptop past its floor), the hero text, the two buttons, the strip. "Building right now" is dropped.
   const layout = useCallback(() => {
-    const W = innerWidth, H = innerHeight, m = shape();
+    syncHeight();
+    const W = innerWidth, H = viewH(), hero = r.hero.current!, cta = r.cta.current!, spacer = r.spacer.current!;
+    if (narrow()) {
+      // Bottom up: the strip 5px above the foot of the screen, the buttons and the text close above it, then the character,
+      // then the headline 3px above his hair. .after has 24px padding on top, so the spacer ends 24px above the strip.
+      const head = r.uhead.current!, line = document.createRange();
+      head.style.fontSize = '40px';
+      line.selectNodeContents(head);
+      const fs = Math.min(44, (40 * (W - 40)) / line.getBoundingClientRect().width); // the longest line fills the width
+      head.style.fontSize = `${fs}px`;
+      const headH = head.offsetHeight, under = fs * 0.197; // space below the last line's baseline; it has no descenders
+      const textH = hero.getBoundingClientRect().height, ctaH = cta.offsetHeight; // the hero's buttons are hidden on phones
+      const strip = document.querySelector('.after > .strips')?.getBoundingClientRect().height ?? 0;
+      const NAV = 72, MIN_CH = 170; // the headline starts under the nav; short screens: the character keeps this height
+      const hairMin = NAV + headH - under + 3;
+      const stripTop = Math.max(H - 5 - strip, hairMin + MIN_CH + 12 + textH + ctaH + 14);
+      const textTop = stripTop - 14 - ctaH - textH, laptop = textTop - 12;
+      const ch = Math.min(laptop - hairMin, (W - 40) / 1.02, H * 0.6), hair = laptop - ch; // his sprite fills its frame, top to bottom
+      phone.current = { ...NARROW, a: 0.5 - (ch * 0.51) / W, b: 0.5 + (ch * 0.51) / W, y0: (hair + ch * 0.045) / H, y3: (laptop - ch * 0.065) / H };
+      head.style.top = `${hair - 3 + under - headH}px`;
+      hero.style.top = `${textTop}px`;
+      cta.style.top = `${textTop + textH}px`;
+      spacer.style.height = `${stripTop - 24}px`;
+      Object.assign(r.character.current!.style, { height: `${ch}px`, width: `${ch * aspect.current}px`, top: `${hair}px` });
+      return;
+    }
+    hero.style.top = cta.style.top = spacer.style.height = '';
+    const m = shape();
     const ch = Math.min(H * config.character.height, (W * (m.b - m.a) * 0.86) / aspect.current);
     Object.assign(r.character.current!.style, { height: `${ch}px`, width: `${ch * aspect.current}px`, top: `${H * (m.y3 + 0.045) - ch}px` });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -245,7 +276,7 @@ export default function Home({ config }: { config: SiteConfig }) {
 
     // The U is a clip on the inside layer that moves with the page; the ASCII field underneath stays fixed.
     const drawCurtain = () => {
-      const W = innerWidth, H = innerHeight, m = shape(), lift = (1 - drop.d) * H;
+      const W = innerWidth, H = viewH(), m = shape(), lift = (1 - drop.d) * H;
       const top = r.ghost.current!.offsetTop; // read layout before any style write this frame
       // Desktop: the whole page is pinned and the scroll drives the timeline (lib/hscroll.ts); phones: everything moves with scroll.
       const p = Math.min(Math.max(sy / STEP, 0), hz.len), len = hz.len * STEP;
@@ -254,7 +285,7 @@ export default function Home({ config }: { config: SiteConfig }) {
       // lib/ascii.ts skips drawing the inverted field while it cannot be seen
       if (gone) r.light.current!.dataset.off = ''; else delete r.light.current!.dataset.off;
       // Hero cards, the U, the character and the page below all move by the same smoothed scroll, so nothing drifts apart.
-      for (const el of [r.hero.current, r.proj.current]) if (el) el.style.translate = hz.len ? '' : `0 ${-sy}px`;
+      for (const el of [r.hero.current, r.proj.current, r.cta.current, r.uhead.current]) if (el) el.style.translate = hz.len ? '' : `0 ${-sy}px`;
       // After the timeline ends (footer in), the page scrolls on normally.
       const ay = !hz.len ? top - sy : sy < len ? at(hz.after, p).x : -hz.pin - (sy - len);
       r.after.current!.style.transform = `translate3d(0, ${ay}px, 0)`;
@@ -358,12 +389,13 @@ export default function Home({ config }: { config: SiteConfig }) {
       for (const c of logoChars()) { c.style.opacity = '1'; await pause(LOGO_MS); }
       await pause(300);
       // 6 · only the U drops in from the top, bringing the character with it
+      onResize(); // phones: the browser bar may have settled during the intro, so measure the screen again
       r.character.current!.style.opacity = '1';
       animate(drop, { d: [0, 1], duration: 1200, ease: 'outQuint', onUpdate: () => { dirty = true; } });
       await pause(700);
       tracked = true; setTracking(true);
       // hero text and projects fade in where they sit
-      const parts = '.hero .badge, .hero .w, .hero p, .hero .btn, .proj-wrap h2, .proj-wrap li';
+      const parts = '.hero .badge, .hero .w, .uhead .w, .hero p, .hero .btn, .cta .btn, .proj-wrap h2, .proj-wrap li';
       utils.set(parts, { opacity: 0 });
       animate(r.curtain.current!, { opacity: [0, 1], duration: 500, ease: 'outQuad' });
       // the page below (first strip included) shows only now, with the hero text
@@ -377,15 +409,12 @@ export default function Home({ config }: { config: SiteConfig }) {
     const toSection = (e: MouseEvent) => {
       const a = (e.target as Element).closest?.('a[href^="#"]');
       if (!a || e.defaultPrevented) return;
-      const t = sectionTop(a.getAttribute('href')!.slice(1) || 'top');
-      if (t === null) return;
-      e.preventDefault();
-      jumpTo(t);
+      if (goTo(a.getAttribute('href')!.slice(1) || 'top')) e.preventDefault();
     };
     document.addEventListener('click', toSection);
     const ro = new ResizeObserver(fit);
     ro.observe(r.after.current!);
-    document.fonts.ready.then(() => { if (alive) fit(); });
+    document.fonts.ready.then(() => { if (alive) { layoutRef.current(); fit(); } }); // phones measure the hero text: again with the real font
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onResize);
     raf = requestAnimationFrame(loop);
@@ -397,6 +426,13 @@ export default function Home({ config }: { config: SiteConfig }) {
   }, [config.site.prompt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { hero, character, nav, site } = config;
+  const buttons = (
+    <div className="btns">
+      {hero.buttons.map((b) => (
+        <a key={b.label} className={`btn ${b.style}`} href={b.href} {...newTab(b.href)}>{b.style === 'ghost' && <Calendar />}{b.label}</a>
+      ))}
+    </div>
+  );
   const strips = (place: string) => (
     <div className="strips">{config.tools.filter((s) => s.place === place).map((s) => <ToolStrip key={s.label} strip={s} />)}</div>
   );
@@ -426,16 +462,16 @@ export default function Home({ config }: { config: SiteConfig }) {
       </div>
 
       <div className="curtain" ref={r.curtain}>
+        {/* Phones (owner, 13 Dec): the headline above the character. Desktop keeps it in .hero. */}
+        <h1 className="uhead" ref={r.uhead}><Headline text={hero.headline} /></h1>
         <section className="col hero" ref={r.hero} aria-label="Introduction">
           <span className="badge"><Bolt />{hero.badge}</span>
           <h1><Headline text={hero.headline} /></h1>
           <p>{hero.text}</p>
-          <div className="btns">
-            {hero.buttons.map((b) => (
-              <a key={b.label} className={`btn ${b.style}`} href={b.href} {...newTab(b.href)}>{b.style === 'ghost' && <Calendar />}{b.label}</a>
-            ))}
-          </div>
+          {buttons}
         </section>
+        {/* Phones: the same buttons under the character (Home.tsx layout() places them). */}
+        <div className="col cta" ref={r.cta}>{buttons}</div>
         <div className="col proj-wrap" ref={r.proj}>
           <Projects config={config} id="proj-h" />
         </div>
@@ -454,15 +490,10 @@ export default function Home({ config }: { config: SiteConfig }) {
         <TabBar items={nav} />
       </nav>
 
-      <div className="spacer" aria-hidden="true" />
+      <div className="spacer" ref={r.spacer} aria-hidden="true" />
       {/* Holds the page's scroll height; .after itself is fixed and moved in drawCurtain. */}
       <div className="after-ghost" ref={r.ghost} />
       <main className="after" ref={r.after}>
-        <div className="mob">
-          <h2><Headline text={hero.headline} /></h2>
-          <p>{hero.text}</p>
-          <Projects config={config} id="proj-h-mob" />
-        </div>
         {strips('landing')}
         {/* The horizontal scroll stage: one page per section, stacked on desktop, in a column on phones. */}
         <div className="hz" ref={r.hz}>

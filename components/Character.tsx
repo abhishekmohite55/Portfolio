@@ -90,7 +90,7 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
     }
 
     const onMove = (e: PointerEvent) => {
-      if (!trackRef.current) return;
+      if (!trackRef.current || e.pointerType !== 'mouse') return; // no head tracking on touch (owner, 13 Dec): a tap broke the working loop
       const now = performance.now(), step = px < 0 ? 0 : Math.hypot(e.clientX - px, e.clientY - py);
       px = e.clientX; py = e.clientY;
       if (e.type === 'pointermove' && (fade > 0 || now - lastMove > CFG.workMs)) {

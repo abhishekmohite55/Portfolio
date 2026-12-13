@@ -25,6 +25,13 @@ test('every point stays inside the opening', () => {
   assert.ok(Math.max(...ys) <= 780 - INSET + 0.05);
 });
 
+test('a box (y0) stays inside its four edges and moves with dy', () => {
+  const ns = nums(holePath(400, 800, { a: 0.1, b: 0.9, y0: 0.25, y3: 0.75, r: 0.08 }, -50));
+  const xs = ns.filter((_, i) => i % 2 === 0), ys = ns.filter((_, i) => i % 2 === 1);
+  assert.deepEqual([Math.min(...xs), Math.max(...xs)], [40 + INSET, 360 - INSET]);
+  assert.deepEqual([Math.min(...ys), Math.max(...ys)], [150 + INSET, 550 - INSET]);
+});
+
 test('corners stay within half the opening on a narrow U', () => {
   const ns = nums(holePath(100, 100, { a: 0.4, b: 0.6, y3: 0.8, r: 5 }));
   const xs = ns.filter((_, i) => i % 2 === 0);

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { SiteConfig } from '@/lib/config';
+import { weekOf } from '@/lib/week';
 import Headline from './Headline';
 import { SendButton, type SendStatus } from './ui/xevrion-send-button';
 
@@ -53,6 +54,7 @@ export default function Contact({ config }: { config: SiteConfig }) {
   const today = startOfToday();
   const [view, setView] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [picked, setPicked] = useState<Date | null>(null);
+  const [week, setWeek] = useState(today); // phones: any day of the week on show
   const [typed, setTyped] = useState('');
   const [badDate, setBadDate] = useState(false);
   const [bad, setBad] = useState<Field[]>([]);
@@ -128,6 +130,7 @@ export default function Contact({ config }: { config: SiteConfig }) {
   const y = view.getFullYear(), m = view.getMonth(), first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate();
   const atStart = view <= new Date(today.getFullYear(), today.getMonth(), 1);
   const shift = (k: number) => setView(new Date(y, m + k, 1));
+  const days = weekOf(week), shiftWeek = (k: number) => setWeek(new Date(days[0].getFullYear(), days[0].getMonth(), days[0].getDate() + 7 * k));
   const invalid = (f: Field) => bad.includes(f) || undefined;
 
   return (
@@ -153,7 +156,7 @@ export default function Contact({ config }: { config: SiteConfig }) {
 
             <div className="cf-sec">
               <h3>Schedule a meeting</h3>
-              <p className="cf-sub">{picked ? `${fmtS.format(picked)}, email needed` : 'Pick or type a day.'}</p>
+              <p className="cf-sub cf-hint">{picked ? `${fmtS.format(picked)}, email needed` : <>Pick <span className="cf-pc">or type </span>a day.</>}</p>
               {/* Always 6 week rows, so the square never changes size between months. */}
               <div className="cf-cal" role="group" aria-label="Choose a day">
                 <div className="cf-cal-top">
@@ -172,19 +175,32 @@ export default function Contact({ config }: { config: SiteConfig }) {
                 })}
                 {Array.from({ length: 42 - first - n }, (_, i) => <span key={`b${i}`} />)}
               </div>
-              <input className="cf-date" type="text" inputMode="numeric" placeholder="dd/mm/yyyy" maxLength={10} autoComplete="off"
+              {/* Phones: one week at a time, no typed date (owner, 13 Dec, from his mini-calendar). CSS shows one calendar or the other. */}
+              <div className="cf-week" role="group" aria-label="Choose a day">
+                <div className="cf-cal-top">
+                  <button className="cf-nav" type="button" aria-label="Previous week" disabled={days[0] <= today} onClick={() => shiftWeek(-1)}>&lsaquo;</button>
+                  <p aria-live="polite">{fmtM.format(days[3])}</p>
+                  <button className="cf-nav" type="button" aria-label="Next week" onClick={() => shiftWeek(1)}>&rsaquo;</button>
+                </div>
+                {WD.map((d) => <span key={d} className="cf-wd" aria-hidden="true">{d}</span>)}
+                {days.map((dt) => (
+                  <button key={dt.getTime()} type="button" className="cf-day" aria-label={fmtD.format(dt)} disabled={dt < today}
+                    aria-pressed={picked?.getTime() === dt.getTime()} onClick={() => pick(dt)}>{dt.getDate()}</button>
+                ))}
+              </div>
+              <input className="cf-date" suppressHydrationWarning type="text" inputMode="numeric" placeholder="dd/mm/yyyy" maxLength={10} autoComplete="off"
                 aria-label="Meeting date, dd/mm/yyyy" value={typed} aria-invalid={badDate || undefined} onChange={(e) => onType(e.target.value)} />
             </div>
 
             <div className="cf-sec">
               <h3>Send a message</h3>
               <p className="cf-sub">Name, and an email or phone.</p>
-              <form className="cf-form" noValidate onSubmit={onSubmit} aria-busy={status === 'sending'}>
+              <form className="cf-form" suppressHydrationWarning noValidate onSubmit={onSubmit} aria-busy={status === 'sending'}>
                 <input type="checkbox" name="botcheck" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ display: 'none' }} />
-                <label><span>Name <em>*</em></span><input name="name" autoComplete="name" required aria-invalid={invalid('name')} /></label>
-                <label>Email<input name="email" type="email" inputMode="email" autoComplete="email" aria-invalid={invalid('email')} /></label>
-                <label>Phone<input name="phone" type="tel" inputMode="tel" autoComplete="tel" aria-invalid={invalid('phone')} /></label>
-                <label className="cf-grow">Message (optional)<textarea name="message" /></label>
+                <label><span>Name <em>*</em></span><input name="name" suppressHydrationWarning autoComplete="name" required aria-invalid={invalid('name')} /></label>
+                <label>Email<input name="email" suppressHydrationWarning type="email" inputMode="email" autoComplete="email" aria-invalid={invalid('email')} /></label>
+                <label>Phone<input name="phone" suppressHydrationWarning type="tel" inputMode="tel" autoComplete="tel" aria-invalid={invalid('phone')} /></label>
+                <label className="cf-grow">Message (optional)<textarea name="message" suppressHydrationWarning /></label>
                 <div className="cf-send">
                   <SendButton className="cf-btn" status={status} label={picked ? 'Request meeting' : 'Send message'} />
                   {/* Errors show as a small "!" (owner, 13 Dec); the red field outline says where. The words stay for screen readers and on hover. */}

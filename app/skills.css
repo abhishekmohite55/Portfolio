@@ -66,5 +66,13 @@
 .sk-flipback:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* Phones: cards nearly full width (the next one peeks in), so the tool names still fit. */
-@media (max-width:600px){.skl{--card-w:calc(100vw - 2 * var(--gutter) - 24px)}.sk-face{padding:20px}}
+@media (max-width:820px){
+  /* divided by the page's zoom, so the card really is that wide and its text takes fewer lines (one screen with the band) */
+  .skl{--card-w:min(420px,calc((100vw - 2 * var(--gutter) - 24px) / (var(--scale) * var(--ui,1))))}
+  .sk-flip{max-width:none}.sk-face{padding:20px}.sk-row{padding-bottom:14px}
+  /* Cards only as tall as their text (owner, 13 Dec: "reduct the height of cards"). The back is the longer face and sets the height,
+     so its Back button moves up beside the title and its gaps are tighter. */
+  .sk-back{gap:8px}.sk-back .sk-title{padding-right:96px}.sk-pts{gap:6px}
+  .sk-flipback{position:absolute;top:10px;right:12px;margin:0}
+}
 @media (prefers-reduced-motion:reduce){.sk-flip,.sk-turn{transition:none}}
