@@ -46,7 +46,7 @@ export type SiteConfig = {
   terminal: TerminalConfig;
   certs: { eyebrow: string; heading: string; items: Cert[] };
   skills: { eyebrow: string; heading: string; items: Skill[] };
-  contact: { eyebrow: string; heading: string; links: ContactLink[] };
+  contact: { eyebrow: string; heading: string; hcaptcha_sitekey: string; send_timeout_ms: number; max_length: { name: number; email: number; message: number }; links: ContactLink[] };
   footer: { items: string[]; status: string; copyright: string; socials: { kind: string; label: string; href: string }[] };
 };
 
@@ -95,6 +95,9 @@ export function loadConfig(): SiteConfig {
       if (!workNames.has(p.name)) throw new Error(`config.yaml: skill "${s.title}" names "${p.name}", which is not a project in work:`);
     }
   }
+  if (!cfg.contact?.hcaptcha_sitekey) throw new Error('config.yaml: contact.hcaptcha_sitekey is missing');
+  const { send_timeout_ms, max_length } = cfg.contact;
+  if (!(send_timeout_ms > 0 && max_length?.name > 0 && max_length.email > 0 && max_length.message > 0)) throw new Error('config.yaml: contact needs send_timeout_ms and max_length (name, email, message), all above 0');
   for (const l of cfg.contact?.links ?? []) {
     if (!['email', 'linkedin', 'phone'].includes(l.kind)) throw new Error(`config.yaml: contact link "${l.value}" has unknown kind "${l.kind}" (email, linkedin or phone)`);
     if (!l.href) throw new Error(`config.yaml: contact link "${l.value}" needs an href`);

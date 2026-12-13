@@ -53,6 +53,7 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
   useEffect(() => {
     const el = wrap.current!;
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const touchOnly = !matchMedia('(any-pointer: fine)').matches; // no mouse, so no head tracking: the other look sheets are never shown
     let disposed = false, destroy = () => {};
     let pose = 0, vel = 0, target = 0;
     let blink: { t: number } | null = null;
@@ -90,7 +91,7 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
     }
 
     const onMove = (e: PointerEvent) => {
-      if (!trackRef.current || e.pointerType !== 'mouse') return; // no head tracking on touch (owner, 13 Dec): a tap broke the working loop
+      if (touchOnly || !trackRef.current || e.pointerType !== 'mouse') return; // no head tracking on touch (owner, 13 Dec): a tap broke the working loop
       const now = performance.now(), step = px < 0 ? 0 : Math.hypot(e.clientX - px, e.clientY - py);
       px = e.clientX; py = e.clientY;
       if (e.type === 'pointermove' && (fade > 0 || now - lastMove > CFG.workMs)) {
@@ -118,7 +119,7 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
     (async () => {
       const PIXI = await import('pixi.js'); // loaded in the browser only
       const res = await fetch(`${folder}/meta.json`);
-      if (!res.ok) { console.error(`Character: ${folder}/meta.json missing`); return; }
+      if (!res.ok) throw new Error(`${folder}/meta.json: HTTP ${res.status}`);
       const meta: Meta = await res.json();
       const app = new PIXI.Application();
       await app.init({ resizeTo: el, backgroundAlpha: 0, antialias: true, autoDensity: true, resolution: Math.min(devicePixelRatio || 1, 2) });
@@ -128,9 +129,8 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
       app.canvas.setAttribute('aria-label', 'Illustrated Abhishek at a laptop, turning to follow your cursor');
       el.appendChild(app.canvas);
 
-      let tex: InstanceType<typeof PIXI.Texture>[];
-      try { tex = await Promise.all(meta.sheets.map((s) => PIXI.Assets.load<InstanceType<typeof PIXI.Texture>>(`${folder}/${s}`))); }
-      catch (err) { console.warn('[character] sheet load failed:', err); return; }
+      // Sheet 0 holds the centre pose and the blink, all that touch screens show.
+      const tex = await Promise.all((touchOnly ? meta.sheets.slice(0, 1) : meta.sheets).map((s) => PIXI.Assets.load<InstanceType<typeof PIXI.Texture>>(`${folder}/${s}`)));
       if (disposed) return;
 
       // Frame i of a set of sheets (same grid for the look clip and the typing loop).
@@ -205,7 +205,16 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
           lookB.visible = lookB.alpha > 0.004;
         }
       });
-    })();
+    })().catch((err) => {
+      if (disposed) return;
+      console.warn('[character] failed to load, showing the still image:', err);
+      destroy();
+      const img = new Image();
+      img.src = `${folder}/still.webp`; // the centre pose, frame 0 of sheet 0
+      img.alt = 'Illustrated Abhishek at a laptop';
+      el.replaceChildren(img);
+      destroy = () => img.remove();
+    });
 
     return () => {
       disposed = true; destroy();

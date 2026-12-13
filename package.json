@@ -10,6 +10,7 @@
     "test": "node --test lib/curtain.test.ts lib/hscroll.test.ts lib/count.test.ts lib/week.test.ts"
   },
   "dependencies": {
+    "@hcaptcha/react-hcaptcha": "^2.2.0",
     "animejs": "^4.2.0",
     "clsx": "^2.1.1",
     "framer-motion": "^15.0.2",
