@@ -8,6 +8,7 @@ site:
   prompt: ">whoami_" # typed first, in its own block, then moves above the name
   name: "{>ABHISHEK_MOHITE}" # the big name in the intro
   role: software_developer_ # typed in its own block under the name
+  intro_hours: 2 # after the intro has played, skip it for this many hours; a hard refresh plays it again. 0 = play on every load
   logo: # the two-line logo typed into the top-left after the intro
     - ">ABHISHEK"
     - " ↳MOHITE"
@@ -52,10 +53,16 @@ layout:
   size: 0.9 # the whole page, on top of scale: nav, headings, strips, cards (owner, 12 Dec: "like the browser at 90%"). 1 = off
   backdrop_width: 0.30 # width of the white U as a share of the screen width (was 0.346)
   ascii: true # false = no ASCII characters in the background (owner, 13 Dec: to try the page without them)
+  ascii_phone: false # the same on phones only (owner, 14 Dec: off, the page lagged)
   ascii_dark: 0.22 # opacity of the ASCII field on black (was 0.35)
   ascii_light: 0.25 # opacity of the ASCII field inside the white U (was 0.35)
   tilt: 10.5 # degrees a card leans toward the mouse on hover (projects, skills, certs; owner 13 Dec, from "3d frame prompt.txt"). 0 = off
   hover_delay_ms: 120 # wait before a card reacts to the mouse
+  nav: # space inside the top bar on PC, in px (owner, 14 Dec). The bar grows with these, so the tabs keep their size.
+    height: 70 # how tall the bar is (was 56)
+    left: 28 # left edge to the logo (was 18)
+    cv_left: 6 # Contact tab to the Download CV button (was 6)
+    cv_right: 18 # Download CV button to the right edge (was 10)
 
 hero:
   # Wrap words in *stars* to set them in the italic serif.
@@ -78,6 +85,21 @@ nav: # the glass tab bar at the top; href: a section id ("#top" is the landing);
   - { label: Code, icon: code, href: "#code" }
   - { label: Certs, icon: certs, href: "#certs" }
   - { label: Contact, icon: contact, href: "#contact" }
+
+# The CV download (end of the tab bar; under the three dots on phones). To update the CV, replace public/resume.pdf and push.
+cv:
+  file: /resume.pdf # a file in public/
+  name: Abhishek_Mohite_Resume # the visitor gets this name plus the day they clicked: Abhishek_Mohite_Resume_14-12-2026.pdf
+  label: Download CV
+
+# Hints that the project and skills cards flip (owner, 14 Dec). Set any of the first three to false to remove that hint.
+flip_hint:
+  icon: true # a small turn icon on the card, in line with its name
+  line: true # a short line by the section heading
+  lean: true # the first card leans once when its section comes on screen
+  click: click a card to flip it # the line on a computer
+  tap_projects: Tap a card, tap again to flip it # the line on phones
+  tap_skills: Tap a card to flip it
 
 # Status of a project decides its dot colour and its label.
 statuses:
@@ -283,7 +305,7 @@ work:
       links:
         - {
             label: Open live app,
-            href: "https://d12akaiorrfbtx.cloudfront.net",
+            href: "https://carlens.abhishekmohite.in",
           }
         - { label: GitHub, href: "https://github.com/abhishekmohite55/CarLens" }
       back:
@@ -737,6 +759,9 @@ contact:
   heading: "Get in *touch.*"
   hcaptcha_sitekey: 50b2fe65-b00b-4b9e-ad62-3ba471098be2 # public; the shared key Web3Forms gives for its free plan
   send_timeout_ms: 15000 # give up and show the red "!" if sending takes longer
+  time_zone: Asia/Kolkata # a meeting request shows the start time in the visitor's zone and in this one
+  start_time: "10:00" # where the time picker starts (24 hours); today, if that has passed, the next full hour
+  minute_step: 1 # minutes between two rows of the time picker; 5 or 15 is quicker to turn
   max_length: { name: 100, email: 254, message: 2000 } # characters; typing stops there
   links:
     - {
@@ -758,8 +783,20 @@ footer:
   # Icons in the middle of the footer (owner, 13 Dec). kind sets the icon: linkedin, github, email, phone or instagram.
   # label is read by screen readers and shown on hover.
   socials:
-    - { kind: linkedin, label: LinkedIn, href: "https://www.linkedin.com/in/abhishekmohite9309" }
-    - { kind: github, label: GitHub, href: "https://github.com/abhishekmohite55" }
+    - {
+        kind: linkedin,
+        label: LinkedIn,
+        href: "https://www.linkedin.com/in/abhishekmohite9309",
+      }
+    - {
+        kind: github,
+        label: GitHub,
+        href: "https://github.com/abhishekmohite55",
+      }
     - { kind: email, label: Email, href: "mailto:abhishekmohite55@gmail.com" }
     - { kind: phone, label: Phone, href: "tel:+919022325597" }
-    - { kind: instagram, label: Instagram, href: "https://www.instagram.com/abhishek.mohite_55/" }
+    - {
+        kind: instagram,
+        label: Instagram,
+        href: "https://www.instagram.com/abhishek.mohite_55/",
+      }

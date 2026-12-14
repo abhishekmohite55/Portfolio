@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formError, isMail, isPhone, parseDay } from './form.ts';
+import { firstTime, formError, inZone, isMail, isPhone, startOf } from './form.ts';
 
 const form = { name: 'Asha', email: '', phone: '' };
 
@@ -25,7 +25,23 @@ test('a meeting request needs an email, a phone is not enough', () => {
   assert.equal(formError({ ...form, email: 'a@b.co' }, true), null);
 });
 
-test('typed dates: real days only', () => {
-  assert.deepEqual(parseDay('29022028'), new Date(2028, 1, 29));
-  for (const v of ['29022027', '31042027', '00012027', '01132027']) assert.equal(parseDay(v), null, v);
+test('a call start is the picked day at the picked time', () => {
+  assert.deepEqual(startOf(new Date(2026, 11, 16), '16:05'), new Date(2026, 11, 16, 16, 5));
+});
+
+test('the picker starts on the usual time, or the next full hour once that has passed today', () => {
+  const day = new Date(2026, 11, 16);
+  assert.equal(firstTime(day, '10:00', new Date(2026, 11, 15, 18, 20)), '10:00');
+  assert.equal(firstTime(day, '10:00', new Date(2026, 11, 16, 8, 59)), '10:00');
+  assert.equal(firstTime(day, '10:00', new Date(2026, 11, 16, 15, 20)), '16:00');
+  assert.equal(firstTime(day, '10:00', new Date(2026, 11, 16, 23, 10)), '23:30');
+});
+
+test('a start time is shown in the zone asked for, with the right day', () => {
+  const start = new Date('2026-12-16T21:30:00Z'); // 3 am on the 17th in India
+  const ist = inZone(start, 'Asia/Kolkata');
+  assert.match(ist, /17 Dec/);
+  assert.match(ist, /3:00/);
+  assert.match(ist, /IST/);
+  assert.match(inZone(start, 'America/New_York'), /16 Dec.*4:30/);
 });

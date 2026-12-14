@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { CSSProperties, ReactNode } from 'react';
 import { loadConfig } from '@/lib/config';
+import { introScript } from '@/lib/intro';
 import './globals.css';
 import './cards.css';
 import './terminal.css';
@@ -9,6 +10,7 @@ import './skills.css';
 import './contact.css';
 import './nav.css';
 import './error.css';
+import './feedback.css';
 
 export function generateMetadata(): Metadata {
   const { site } = loadConfig();
@@ -23,7 +25,7 @@ export function generateMetadata(): Metadata {
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  const { colors, fonts, layout } = loadConfig();
+  const { colors, fonts, layout, site } = loadConfig();
   // config.yaml colours and fonts become CSS variables; all styles read these.
   const vars = {
     '--stage': colors.stage,
@@ -36,6 +38,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     '--scale': layout.scale,
     '--ui': layout.size,
     '--bw': layout.backdrop_width,
+    '--nav-h': `${layout.nav.height}px`,
+    '--nav-left': `${layout.nav.left}px`,
+    '--nav-cv-left': `${layout.nav.cv_left}px`,
+    '--nav-cv-right': `${layout.nav.cv_right}px`,
     '--ascii-light': layout.ascii_light,
     '--ascii-dark': layout.ascii_dark,
     '--hover-delay': `${layout.hover_delay_ms}ms`,
@@ -48,6 +54,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // suppressHydrationWarning here and on the contact form fields: Chrome on iPhone adds __gcr* attributes for autofill (13 Dec).
     <html lang="en" style={vars} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: introScript(site.intro_hours) }} /></head>
       <body>{children}</body>
     </html>
   );

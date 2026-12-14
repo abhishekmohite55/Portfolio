@@ -1,20 +1,18 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { SiteConfig } from '@/lib/config';
+import { Turn, usePeek } from './FlipHint';
 import Headline from './Headline';
 import { Band } from './Work';
-
-const Turn = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M13 6.5A5 5 0 0 0 3.6 4.5M3 2v3h3M3 9.5a5 5 0 0 0 9.4 2M13 14v-3h-3" /></svg>
-);
 
 // Stage 6: the Skills section, right after Projects (from skills-demo-v3.html). One sideways row; on desktop the
 // page scroll moves it like Projects (arrows removed 12 Dec). Every card has the same width, and the row stretches every card to the
 // tallest one, so more text on any card grows them all. Front: title, number, proof, key tech cells.
 // Click, tap or Enter flips a card to the back: the projects that prove it and how; one card open at a time. Content: config.yaml (skills:); styles: app/skills.css.
 export default function Skills({ config }: { config: SiteConfig }) {
-  const { skills } = config;
+  const { skills, flip_hint: hint } = config;
   const row = useRef<HTMLDivElement>(null);
+  usePeek(row, '.sk-flip', hint.lean);
   const [open, setOpen] = useState(-1);
 
   // Move focus to the face that is now showing (after React has updated inert).
@@ -32,8 +30,9 @@ export default function Skills({ config }: { config: SiteConfig }) {
     <section className="skl" id="skills" aria-label="Skills">
       <div className="work-head">
         <div>
-          <p className="eyebrow">{skills.eyebrow}</p>
+          <p className="eyebrow">{skills.eyebrow}{hint.line && <span className="flip-click"> · {hint.click}</span>}</p>
           <h2><Headline text={skills.heading} /></h2>
+          {hint.line && <p className="flip-tap">{hint.tap_skills}</p>}
         </div>
       </div>
       <div className="sk-row" ref={row}>
@@ -50,6 +49,7 @@ export default function Skills({ config }: { config: SiteConfig }) {
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(i); } }}
               >
                 <h3 className="sk-title">{s.title}</h3>
+                {hint.icon && <span className="sk-turn-ico" aria-hidden="true"><Turn /></span>}
                 <p className="sk-stat">{s.stat}<small>{s.unit}</small></p>
                 <p className="sk-proof">{s.proof}</p>
                 {/* Key tech, split into cells like the tool row on the project cards. */}

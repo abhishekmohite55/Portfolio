@@ -9,7 +9,7 @@ import { narrow, syncHeight, viewH } from '@/lib/viewport';
 // The active tab follows the scroll. Each tab is a real link (keyboard: Tab, Enter); a tap or drag scrolls to its section. Styles: app/nav.css.
 
 const P = (d: string) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fillRule="evenodd" clipRule="evenodd" /></svg>;
-const ICONS: Record<string, ReactNode> = {
+export const ICONS: Record<string, ReactNode> = {
   home: P('M11.18 3.22a1.3 1.3 0 0 1 1.64 0l7.4 6.18c.49.41.78 1.02.78 1.66v7.44A2.5 2.5 0 0 1 18.5 21h-3.75a1 1 0 0 1-1-1v-4.25a1.75 1.75 0 0 0-3.5 0V20a1 1 0 0 1-1 1H5.5A2.5 2.5 0 0 1 3 18.5v-7.44c0-.64.29-1.25.78-1.66l7.4-6.18Z'),
   projects: P('M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'),
   skills: P('M13.5 2 5 13.5h6L10 22l9-12h-6.2L13.5 2Z'),
@@ -119,6 +119,7 @@ export default function TabBar({ items }: { items: NavItem[] }) {
       if (performance.now() < hold.current) return;
       setActive(sectionAt(items.map((it) => it.href.slice(1))));
     };
+    onScroll(); // the tabs can change (phones have no Contact tab)
     addEventListener('scroll', onScroll, { passive: true });
     return () => { removeEventListener('scroll', onScroll); cancelAnimationFrame(raf.current); clearTimeout(settle.current); };
   }, [items]);
