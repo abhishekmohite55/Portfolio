@@ -13,10 +13,10 @@ import Work from './Work';
 import Certs from './Certs';
 import Skills from './Skills';
 import Contact from './Contact';
-import { at, hzTops, jump, LAG, nearest, STEP, type Seg } from '@/lib/hscroll';
+import { at, hzTops, jump, jumpTo, LAG, nearest, remap, STEP, type Seg } from '@/lib/hscroll';
 import { countUp } from '@/lib/count';
 import { narrow, syncHeight, viewH } from '@/lib/viewport';
-import TabBar, { goTo } from './TabBar';
+import TabBar, { goTo, sectionAt, sectionTop } from './TabBar';
 
 // Flow: 1 `>whoami` types in a block on black · 2 the ASCII field fades in (and never moves
 // or restarts after that) · 3 the whoami block glides above the name, the name fades in ·
@@ -295,17 +295,53 @@ export default function Home({ config }: { config: SiteConfig }) {
     const goalFromScroll = () => scrollY; // raw scroll in px; sy follows it smoothly
     const onScroll = () => {
       goal = goalFromScroll(); dirty = true; if (!curtainIn && scrollY > 0) skip();
-      if (jump.on) { jump.on = false; sy = goal; } // a nav jump lands at once, no timeline on the way
-      clearTimeout(settleT); settleT = window.setTimeout(settle, 220);
+      here = ids[sectionAt(ids)];
+      clearTimeout(settleT);
+      if (jump.on) { jump.on = false; sy = goal; return; } // a nav jump lands at once, no timeline on the way
+      settleT = window.setTimeout(settle, 220);
     };
+    const ids = config.nav.map((n) => n.href.slice(1));
+    let here = ids[0], width = innerWidth; // the section on screen, and the window width it was laid out for
+    const land = (top: number) => { jumpTo(top); sy = goal = scrollY; drawCurtain(); };
     const fit = () => {
+      const was = hz, y = goal, id = here, turned = innerWidth !== width;
+      width = innerWidth;
       buildHz();
       const g = r.ghost.current!, h = r.after.current!.offsetHeight;
       // Desktop: page height = the timeline plus what is left of .after below the stage.
       g.style.height = `${hz.len ? Math.max(0, hz.len * STEP + h - hz.pin - g.offsetTop) : h}px`;
       drawCurtain();
+      // A resize moves the sections, so go back to the same place in them. From goal, the last scroll position: the browser
+      // may already have shifted scrollY. A phone's browser bar changes only the height: stay put.
+      if (!curtainIn || !y || (!hz.len && !turned)) return;
+      const marks = (z: typeof hz) => [0, ...z.rests, z.len];
+      const to = was.len && hz.len ? remap(marks(was), marks(hz), y / STEP) * STEP : sectionTop(id) ?? y;
+      if (Math.abs(to - scrollY) >= 1) land(to);
     };
     const onResize = () => { layoutRef.current(); fit(); };
+
+    // Keyboard (desktop): what is off the screen is hidden, so Tab skipped the cards. Before Tab reaches such an element,
+    // move the timeline to the first point where it is fully on screen.
+    const onTab = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || !hz.len || !curtainIn) return;
+      const all = [...document.querySelectorAll<HTMLElement>('a[href], button:enabled, input:enabled, textarea, [tabindex="0"]')]
+        .filter((el) => el.tabIndex >= 0 && el.getClientRects().length && !el.closest('[inert]'));
+      const i = all.indexOf(document.activeElement as HTMLElement), el = all[i + (e.shiftKey ? -1 : 1)];
+      if (i < 0 || !el) return;
+      const inView = () => {
+        const b = el.getBoundingClientRect();
+        return getComputedStyle(el).visibility === 'visible' && b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight;
+      };
+      if (inView()) return;
+      const id = el.closest<HTMLElement>('.hz-page')?.dataset.hz, from = id ? hzTops[id] : 0;
+      const end = id ? Math.min(hz.len * STEP, ...Object.values(hzTops).filter((t) => t > from)) : 0;
+      let top: number | null = null;
+      for (let y = from; y <= end; y += STEP / 10) { sy = y; drawCurtain(); if (inView()) { top = y; break; } }
+      if (top === null && end === hz.len * STEP) { sy = end; drawCurtain(); if (inView()) top = end; } // the footer, up only at the very end
+      e.preventDefault();
+      land(top ?? from);
+      el.focus({ preventScroll: true });
+    };
 
     // One loop for the U: follows scroll through a low-pass filter so wheel steps glide.
     const loop = (now: number) => {
@@ -323,7 +359,11 @@ export default function Home({ config }: { config: SiteConfig }) {
       raf = requestAnimationFrame(loop);
     };
 
-    const unlock = () => { document.documentElement.classList.remove('intro-lock'); curtainIn = true; goal = goalFromScroll(); dirty = true; };
+    const unlock = () => {
+      document.documentElement.classList.remove('intro-lock'); curtainIn = true; goal = goalFromScroll(); dirty = true;
+      // Opened with a link such as /#contact: go there once the intro is done (owner, 14 Dec), unless a nav click already moved the page.
+      if (location.hash.length > 1 && !scrollY) { fit(); goTo(location.hash.slice(1)); }
+    };
     const who = r.who.current!, role = r.role.current!, name = r.name.current!;
     const txt = (el: HTMLElement) => el.querySelector<HTMLElement>('.txt')!;
     const caret = (el: HTMLElement) => el.querySelector<HTMLElement>('.caret')!;
@@ -412,6 +452,7 @@ export default function Home({ config }: { config: SiteConfig }) {
       if (goTo(a.getAttribute('href')!.slice(1) || 'top')) e.preventDefault();
     };
     document.addEventListener('click', toSection);
+    document.addEventListener('keydown', onTab);
     const ro = new ResizeObserver(fit);
     ro.observe(r.after.current!);
     void document.fonts.ready.then(() => { if (alive) { layoutRef.current(); fit(); } }); // phones measure the hero text: again with the real font
@@ -420,7 +461,7 @@ export default function Home({ config }: { config: SiteConfig }) {
     raf = requestAnimationFrame(loop);
     play().catch((e) => { if (e !== STOP) throw e; });
     return () => {
-      alive = false; document.documentElement.classList.remove('intro-lock'); cancelAnimationFrame(raf); clearTimeout(settleT); ro.disconnect(); document.removeEventListener('click', toSection);
+      alive = false; document.documentElement.classList.remove('intro-lock'); cancelAnimationFrame(raf); clearTimeout(settleT); ro.disconnect(); document.removeEventListener('click', toSection); document.removeEventListener('keydown', onTab);
       removeEventListener('scroll', onScroll); removeEventListener('resize', onResize);
     };
   }, [config.site.prompt]); // eslint-disable-line react-hooks/exhaustive-deps

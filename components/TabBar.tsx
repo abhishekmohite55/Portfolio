@@ -34,6 +34,12 @@ export function sectionTop(id: string): number | null {
   return ghost.offsetTop + (el.closest('.cf') ?? el).getBoundingClientRect().top - after.getBoundingClientRect().top;
 }
 
+// Which of these sections is on screen: the last one that starts above a third of the way down.
+export function sectionAt(ids: string[]): number {
+  const y = scrollY + innerHeight * 0.35;
+  return ids.reduce((i, id, j) => { const t = sectionTop(id); return t !== null && t <= y ? j : i; }, 0);
+}
+
 // Go to a section. Phones first fit the sections to the screen as it is now (browser bar shown or hidden), so the heading
 // and the strip land in the same place every time (owner, 13 Dec). The resize event makes Home.tsx lay out again, at once.
 export function goTo(id: string): boolean {
@@ -111,10 +117,7 @@ export default function TabBar({ items }: { items: NavItem[] }) {
     p.current.reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const onScroll = () => {
       if (performance.now() < hold.current) return;
-      const y = scrollY + innerHeight * 0.35;
-      let i = 0;
-      items.forEach((it, j) => { const t = sectionTop(it.href.slice(1)); if (t !== null && t <= y) i = j; });
-      setActive(i);
+      setActive(sectionAt(items.map((it) => it.href.slice(1))));
     };
     addEventListener('scroll', onScroll, { passive: true });
     return () => { removeEventListener('scroll', onScroll); cancelAnimationFrame(raf.current); clearTimeout(settle.current); };

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { at, ease, nearest, type Seg } from './hscroll.ts';
+import { at, ease, nearest, remap, type Seg } from './hscroll.ts';
 
 test('ease starts and ends still and passes the middle', () => {
   assert.equal(ease(0), 0); assert.equal(ease(1), 1); assert.equal(ease(0.5), 0.5);
@@ -36,6 +36,14 @@ test('an element that starts on screen is visible before it moves', () => {
 test('nearest picks the closest rest point', () => {
   assert.equal(nearest([0, 2, 5.5], 3.9), 5.5);
   assert.equal(nearest([0, 2, 5.5], 2.4), 2);
+});
+
+test('remap keeps the place when the timeline is rebuilt', () => {
+  const from = [0, 2, 6, 10], to = [0, 3, 5, 9];
+  assert.equal(remap(from, to, 0), 0);
+  assert.equal(remap(from, to, 6), 5); // at a rest: the same rest
+  assert.equal(remap(from, to, 4), 4); // halfway between two rests: still halfway
+  assert.equal(remap(from, to, 10.5), 9.5); // past the end: the same distance past it
 });
 
 test('a straight move follows the scroll evenly; ease out is past half at mid move', () => {

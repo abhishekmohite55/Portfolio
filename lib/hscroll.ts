@@ -28,6 +28,14 @@ export function at(segs: Seg[], p: number) {
 // The closest point where nothing is mid-move, for the gentle settle after scrolling stops.
 export const nearest = (rests: number[], p: number) => rests.reduce((m, r) => (Math.abs(r - p) < Math.abs(m - p) ? r : m), rests[0]);
 
+// The same place on a timeline that was rebuilt for another window size. from and to: the old and new marks (start, rests, end).
+export function remap(from: number[], to: number[], p: number): number {
+  const n = from.length - 1;
+  if (p >= from[n]) return to[n] + p - from[n];
+  const i = Math.max(0, from.filter((m) => m <= p).length - 1);
+  return to[i] + ((p - from[i]) / (from[i + 1] - from[i])) * (to[i + 1] - to[i]);
+}
+
 // Page scroll (px) where each pinned section is in place, by section id. Filled by Home.tsx; read by TabBar's sectionTop.
 export const hzTops: Record<string, number> = {};
 
