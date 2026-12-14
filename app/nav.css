@@ -8,12 +8,12 @@
   left: 50%;
   translate: -50% 0;
   z-index: 6;
-  width: min(560px, calc(var(--bw) * 100vw - 40px));
+  width: calc(clamp(516px, var(--bw) * 100vw + 46px, 646px) + var(--nav-left) + var(--nav-cv-left) + var(--nav-cv-right)); /* spaces: config.yaml layout.nav. A little wider than the white U, so "Download CV" fits and the tab names keep their room (owner, 14 Dec) */
   opacity: 0;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-left: 18px;
+  padding-left: var(--nav-left);
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(28, 28, 32, .62), rgba(16, 16, 18, .52) 55%, rgba(24, 24, 28, .6));
   -webkit-backdrop-filter: blur(24px) saturate(1.6);
@@ -21,8 +21,18 @@
   box-shadow: 0 14px 36px -10px rgba(0, 0, 0, .6), 0 2px 8px rgba(0, 0, 0, .3), inset 0 1px 1px rgba(255, 255, 255, .22), inset 0 -1px 2px rgba(255, 255, 255, .08), 0 0 0 1px rgba(255, 255, 255, .12)
 }
 
-.tabs>.tb {
+.tabs .tb {
   flex: 1
+}
+
+/* Only phones need these two: the box that hides the tabs while the bar closes over them (.tclip, with the sliding logo and tabs in .tslide), and the bar's glass on its own layer. */
+.tclip,
+.tslide {
+  display: contents
+}
+
+.tglass {
+  display: none
 }
 
 .tabs .tb-glass {
@@ -33,7 +43,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: 56px;
+  height: var(--nav-h);
   padding: 0 5px;
   border-radius: 999px;
   cursor: grab;
@@ -126,7 +136,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: rgba(255, 255, 255, .12);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, .25)
 }
 
@@ -139,8 +149,9 @@
   will-change: transform
 }
 
+/* The section on screen: its icon and name in lime, on a faint lime glass (owner, 15 Dec). */
 .tb-lit .tb-it {
-  color: #fff
+  color: var(--accent)
 }
 
 .tb-shell {
@@ -179,11 +190,10 @@
   mask-composite: exclude
 }
 
-/* Small laptops: the tab names touched. A wider bar and slightly smaller names; from 1366px up nothing changes. */
+/* Small laptops: the tab names touched. Slightly smaller names; from 1366px up nothing changes. */
 @media (min-width:821px) and (max-width:1365px) {
   .tabs {
-    width: calc(var(--bw) * 100vw - 12px);
-    padding-left: 14px
+    width: calc(466px + var(--nav-left) + var(--nav-cv-left) + var(--nav-cv-right))
   }
 
   .tb-row a,
@@ -192,15 +202,257 @@
   }
 }
 
-@media (max-width:820px) {
-  /* Phones (owner, 13 Dec): the bar on top with the logo, icons only */
+/* CV download, the last thing in the bar (components/Nav.tsx): a frosted pill, lit from above like the bar itself.
+   The grain is in globals.css, shared with .btn.primary. Fixed width, so "Downloading…" does not move the tabs. */
+.tcv {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 114px;
+  height: 36px;
+  margin: 0 var(--nav-cv-right) 0 calc(var(--nav-cv-left) - 6px); /* 6px: the bar's own gap */
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .09));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .35), inset 0 0 0 1px rgba(255, 255, 255, .14);
+  color: var(--ink);
+  font: 600 11px/1 var(--font-sans);
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  text-decoration: none
+}
+
+.tmore>button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  color: var(--ink);
+  cursor: pointer
+}
+
+.tcv svg,
+.tmore svg {
+  flex: none;
+  width: 18px;
+  height: 18px
+}
+
+.tcv svg {
+  width: 15px;
+  height: 15px
+}
+
+/* Narrow windows and tablets: no room for the words beside the section labels, so the icon alone. */
+@media (min-width:821px) and (max-width:1179px) {
   .tabs {
+    width: calc(var(--bw) * 100vw + 28px);
+    padding-left: 14px
+  }
+
+  .tcv {
+    width: 34px;
+    height: 34px;
+    margin: 0 4px 0 -4px
+  }
+
+  .tcv>span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%)
+  }
+}
+
+.tcv[data-busy],
+.tmenu-cv[data-busy] {
+  color: var(--accent)
+}
+
+.tcv:focus-visible,
+.tmore :is(a, button):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px
+}
+
+.tmore {
+  display: none
+}
+
+@media (max-width:820px) {
+  /* Phones (owner, 13 Dec): the bar on top with the logo, icons only. "right" centres it (divided by layout.size, which zooms the bar).
+     Folding (owner, 14 Dec) only moves finished layers: nothing changes size, so the phone's graphics chip runs it
+     and the drawing that scrolling causes cannot make it stutter. The glass, the logo and the tabs travel the same way:
+     the open bar minus the folded one (136px: logo 64, dots 40, padding and gaps). That distance is written with % of the moved box,
+     never vw: iPhones do not shrink vw by layout.size in `translate`, so the logo slid onto the dots (14 Dec). */
+  .tabs {
+    --gap: calc((100vw / var(--ui, 1) - (100vw - 24px)) / 2);
+    --fold: .5s cubic-bezier(.65, 0, .35, 1); /* time, then the curve: starts slow, ends slow */
     top: 12px;
-    width: calc(100vw - 24px)
+    left: auto;
+    right: var(--gap);
+    translate: none;
+    width: calc(100vw - 24px);
+    padding-left: 18px;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    transition: translate var(--fold)
+  }
+
+  /* The pill: a fixed frame rounds the right end, and the glass slides in it and brings the rounded left end. */
+  .tglass {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: 999px
+  }
+
+  .tglass i {
+    position: absolute;
+    inset: 0 -60px 0 0;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(28, 28, 32, .62), rgba(16, 16, 18, .52) 55%, rgba(24, 24, 28, .6));
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    backdrop-filter: blur(24px) saturate(1.6);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1px 1px rgba(255, 255, 255, .22);
+    will-change: translate;
+    transition: translate var(--fold)
+  }
+
+  .tglass::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 24px;
+    border: solid rgba(255, 255, 255, .14);
+    border-width: 1px 1px 1px 0;
+    border-radius: 0 24px 24px 0
+  }
+
+  .navlogo {
+    flex: 0 0 64px
+  }
+
+  /* The tabs slide under the dots and come back out. The clip is open above and below (and a little at the sides)
+     for the lens, which lifts out of the bar on a tap. */
+  .tclip {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    clip-path: inset(-30px -14px)
+  }
+
+  .tslide {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    will-change: translate;
+    transition: translate var(--fold)
+  }
+
+  .tabs .tb {
+    height: 48px;
+    transition: opacity .3s ease-out .15s
+  }
+
+  /* Scrolled (owner, 14 Dec): only the logo and the three dots, on the page's right margin.
+     The bar's box keeps its full width, so its empty part lets taps through. */
+  .tabs.small {
+    translate: calc(var(--gap) - clamp(20px, 6vw, 96px) / var(--ui, 1)) 0;
+    pointer-events: none
+  }
+
+  .tabs.small :is(.navlogo, .tmore) {
+    pointer-events: auto
+  }
+
+  .tabs.small .tglass i {
+    translate: calc(100% - 196px) 0 /* its box is the bar + 60px */
+  }
+
+  .tabs.small .tslide {
+    translate: calc(100% - 72px) 0 /* its box is the bar - 64px: padding 18, gap 6, dots 40 */
+  }
+
+  .tabs.small .tb {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .25s ease-in .05s, visibility 0s .5s
   }
 
   .tb-row a>span,
   .tb-it>span {
     display: none
+  }
+
+  .tcv {
+    display: none
+  }
+
+  .tmore {
+    display: block;
+    flex: none
+  }
+
+  .tmore>button {
+    width: 40px;
+    height: 44px;
+    margin: 0 4px 0 -4px;
+    background: none
+  }
+
+  .tmore>button[aria-expanded=true] {
+    background: rgba(255, 255, 255, .12)
+  }
+
+  .tmenu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    display: grid;
+    min-width: 210px;
+    padding: 6px;
+    border-radius: 22px;
+    background: rgba(18, 18, 21, .97);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 18px 40px -10px rgba(0, 0, 0, .8)
+  }
+
+  .tmenu[hidden] {
+    display: none
+  }
+
+  .tmenu a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 16px;
+    font: 500 15px var(--font-sans);
+    color: var(--ink);
+    text-decoration: none
+  }
+
+  .tmenu a:not(.tmenu-cv) svg {
+    fill: currentColor
+  }
+}
+
+@media (max-width:820px) and (prefers-reduced-motion:reduce) {
+  .tabs,
+  .tglass i,
+  .tslide,
+  .tabs .tb,
+  .tabs.small .tb {
+    transition: none
   }
 }

@@ -11,4 +11,12 @@ export function syncHeight(force = false) {
   w = innerWidth; h = innerHeight;
   root.setProperty('--sh', `${h}px`);
 }
+// Phones: scroll the page just enough that `el` sits above the on-screen keyboard (the terminal's prompt, owner 14 Dec).
+const KEY_ROOM = 72; // px kept free above the keyboard; iPhones float a small bar there
+export function aboveKeyboard(el: Element) {
+  const v = visualViewport;
+  if (!v || !narrow() || innerHeight - v.height < 120) return; // no keyboard on screen
+  const over = el.getBoundingClientRect().bottom + KEY_ROOM - (v.offsetTop + v.height);
+  if (over > 1) scrollBy({ top: over, behavior: 'instant' });
+}
 export const viewH = () => (narrow() && h ? h : innerHeight);

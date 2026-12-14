@@ -31,14 +31,16 @@ export type ContactLink = { kind: 'email' | 'linkedin' | 'phone'; value: string;
 export type BandItem = { value: string; label: string } | { skills: Record<string, string[]> };
 
 export type SiteConfig = {
-  site: { title: string; url: string; description: string; prompt: string; name: string; role: string; logo: string[] };
+  site: { title: string; url: string; description: string; prompt: string; name: string; role: string; intro_hours: number; logo: string[] };
   colors: { intro: string; stage: string; curtain: string; ink: string; muted: string; light: string; accent: string; accent_soft: string; aurora: [string, string, string] };
   fonts: { sans: string; text: string; serif: string; mono: string };
   aurora: { duration: number; intensity: number };
   character: { folder: string; height: number; follow: number; wake_px: number };
-  layout: { scale: number; size: number; backdrop_width: number; ascii?: boolean; tilt?: number; ascii_dark: number; ascii_light: number; hover_delay_ms: number };
+  layout: { scale: number; size: number; backdrop_width: number; ascii?: boolean; ascii_phone?: boolean; tilt?: number; ascii_dark: number; ascii_light: number; hover_delay_ms: number; nav: { height: number; left: number; cv_left: number; cv_right: number } };
   hero: { badge: string; headline: string; text: string; buttons: Button[] };
   nav: NavItem[];
+  cv: { file: string; name: string; label: string };
+  flip_hint: { icon: boolean; line: boolean; lean: boolean; click: string; tap_projects: string; tap_skills: string };
   statuses: Record<string, Status>;
   projects: { heading: string; items: Project[] };
   tools: ToolStrip[];
@@ -46,7 +48,7 @@ export type SiteConfig = {
   terminal: TerminalConfig;
   certs: { eyebrow: string; heading: string; items: Cert[] };
   skills: { eyebrow: string; heading: string; items: Skill[] };
-  contact: { eyebrow: string; heading: string; hcaptcha_sitekey: string; send_timeout_ms: number; max_length: { name: number; email: number; message: number }; links: ContactLink[] };
+  contact: { eyebrow: string; heading: string; hcaptcha_sitekey: string; send_timeout_ms: number; time_zone: string; start_time: string; minute_step: number; max_length: { name: number; email: number; message: number }; links: ContactLink[] };
   footer: { items: string[]; status: string; copyright: string; socials: { kind: string; label: string; href: string }[] };
 };
 
@@ -59,6 +61,11 @@ export function loadConfig(): SiteConfig {
   for (const p of cfg.projects.items) {
     if (!cfg.statuses[p.status]) throw new Error(`config.yaml: project "${p.name}" has unknown status "${p.status}"`);
   }
+  if (!cfg.cv?.name || !existsSync(join(root, 'public', cfg.cv.file))) throw new Error('config.yaml: cv needs a name and a file that is in public/');
+  if (!(cfg.site.intro_hours >= 0)) throw new Error('config.yaml: site.intro_hours must be a number, 0 or more');
+  if (!cfg.layout.nav) throw new Error('config.yaml: layout.nav is missing');
+  if (!/^\d\d:\d\d$/.test(cfg.contact.start_time) || !(cfg.contact.minute_step > 0)) throw new Error('config.yaml: contact needs start_time ("HH:MM", in quotes) and minute_step');
+  if (!cfg.flip_hint) throw new Error('config.yaml: flip_hint is missing');
   for (const s of cfg.tools) {
     if (!['landing', 'projects', 'skills', 'code', 'certs'].includes(s.place)) throw new Error(`config.yaml: tool strip "${s.label}" has unknown place "${s.place}"`);
     for (const it of s.items) {
@@ -96,6 +103,7 @@ export function loadConfig(): SiteConfig {
     }
   }
   if (!cfg.contact?.hcaptcha_sitekey) throw new Error('config.yaml: contact.hcaptcha_sitekey is missing');
+  if (!cfg.contact.time_zone) throw new Error('config.yaml: contact.time_zone is missing');
   const { send_timeout_ms, max_length } = cfg.contact;
   if (!(send_timeout_ms > 0 && max_length?.name > 0 && max_length.email > 0 && max_length.message > 0)) throw new Error('config.yaml: contact needs send_timeout_ms and max_length (name, email, message), all above 0');
   for (const l of cfg.contact?.links ?? []) {

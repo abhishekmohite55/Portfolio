@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import HCaptcha from '@hcaptcha/react-hcaptcha';
 import type { SiteConfig } from '@/lib/config';
-import { formError, parseDay, type Field } from '@/lib/form';
+import { firstTime, formError, inZone, startOf, type Field } from '@/lib/form';
 import { weekOf } from '@/lib/week';
 import Headline from './Headline';
+import TimeWheel from './TimeWheel';
 import { SendButton, type SendStatus } from './ui/xevrion-send-button';
 
 // Stage 7: Contact and footer, the last screen (from contact-footer-demo.html). One centred glass card:
-// the ways to reach him in a row on top; below, a square one-date calendar (click a day or type dd/mm/yyyy)
-// beside the form. Picking a date turns the form into a meeting request, and then email is required.
+// the ways to reach him in a row on top; below, a square one-date calendar with a start time under it,
+// beside the form. Picking a date turns the form into a meeting request, and then email is required; picking it again clears it.
 // Heading to footer fit one screen. Content: config.yaml (contact:, footer:); styles: app/contact.css.
 // Sending: the browser posts each submission to Web3Forms, which emails it to the Gmail the access key was made with.
 // The key comes from NEXT_PUBLIC_WEB3FORMS_KEY (.env.local here, Vercel's settings live), never from the repo.
@@ -44,7 +45,7 @@ const WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const fmtM = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
 const fmtD = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const fmtS = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-const dmy = (d: Date) => [d.getDate(), d.getMonth() + 1].map((n) => String(n).padStart(2, '0')).join('/') + '/' + d.getFullYear();
+const fmtT = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
 const FORM_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
 const startOfToday = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
 // The first render uses a fixed day, the same on the server and in the browser; the visitor's own date replaces it right after.
@@ -58,8 +59,8 @@ export default function Contact({ config }: { config: SiteConfig }) {
   const [view, setView] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [picked, setPicked] = useState<Date | null>(null);
   const [week, setWeek] = useState(today); // phones: any day of the week on show
-  const [typed, setTyped] = useState('');
-  const [badDate, setBadDate] = useState(false);
+  const [time, setTime] = useState(''); // call start, HH:MM in the visitor's zone; empty until a day is picked
+  const timeBox = useRef<HTMLDivElement>(null);
   const [bad, setBad] = useState<Field[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [status, setStatus] = useState<SendStatus>('idle');
@@ -77,19 +78,14 @@ export default function Contact({ config }: { config: SiteConfig }) {
     captcha.current!.execute({ async: true }).then((r) => resolve(r.response), reject);
   });
 
+  // The picked day again clears it (owner, 14 Dec), and its time with it.
   const pick = (d: Date | null) => {
-    setPicked(d);
-    if (d) { setView(new Date(d.getFullYear(), d.getMonth(), 1)); setTyped(dmy(d)); setBadDate(false); }
-  };
-  // Typed date: digits only, slashes added while typing; a full valid future date selects that day.
-  const onType = (v: string) => {
-    const n = v.replace(/\D/g, '').slice(0, 8);
-    setTyped([n.slice(0, 2), n.slice(2, 4), n.slice(4)].filter(Boolean).join('/'));
-    setBadDate(false);
-    if (n.length < 8) return;
-    const dt = parseDay(n);
-    if (!dt || dt < today) { setBadDate(true); setPicked(null); return; }
-    pick(dt);
+    const next = d && d.getTime() === picked?.getTime() ? null : d;
+    setPicked(next);
+    if (next) {
+      setView(new Date(next.getFullYear(), next.getMonth(), 1));
+      setTime((t) => (t && startOf(next, t) > new Date() ? t : firstTime(next, contact.start_time, new Date())));
+    } else { setTime(''); setBad((b) => b.filter((f) => f !== 'time')); }
   };
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -103,25 +99,33 @@ export default function Contact({ config }: { config: SiteConfig }) {
       form.querySelector<HTMLInputElement>(`[name="${error.fields[0]}"]`)?.focus();
       return;
     }
+    const start = picked && time ? startOf(picked, time) : null;
+    if (start && start < new Date()) {
+      setBad(['time']); setMsg({ ok: false, text: 'That time has already passed.' });
+      timeBox.current?.querySelector<HTMLElement>('[role=listbox]')?.focus();
+      return;
+    }
     // Success has no text: the button turns green with "Sent" (owner, 13 Dec), then is ready again.
     const done = () => {
       setMsg(null); setStatus('sent');
-      form.reset(); setTyped(''); setPicked(null);
+      form.reset(); pick(null);
       setTimeout(() => setStatus('idle'), 2400);
     };
     if (f.get('botcheck')) return done(); // a bot ticked the hidden box: look sent, send nothing
     if (!FORM_KEY) { setMsg({ ok: false, text: 'The form isn’t connected yet. Please email me directly.' }); return; }
     // The subject says which kind it is, so Gmail can sort them. "email" also becomes the reply-to address.
     const who = name.trim(), message = String(f.get('message') ?? '').trim();
+    const yourTime = start && inZone(start, contact.time_zone);
     const body: Record<string, string> = {
       access_key: FORM_KEY,
-      subject: picked ? `[Portfolio] Meeting request: ${fmtS.format(picked)} from ${who}` : `[Portfolio] Message from ${who}`,
+      subject: picked ? `[Portfolio] Meeting request: ${yourTime ?? fmtS.format(picked)} from ${who}` : `[Portfolio] Message from ${who}`,
       from_name: 'Portfolio contact form',
       type: picked ? 'Meeting request' : 'Message',
       name: who,
       ...(email.trim() && { email: email.trim() }),
       ...(phone.trim() && { phone: phone.trim() }),
       ...(picked && { meeting_date: fmtD.format(picked) }),
+      ...(start && yourTime && { start_your_time: yourTime, start_visitor_time: `${inZone(start)} (${Intl.DateTimeFormat().resolvedOptions().timeZone})` }),
       ...(message && { message }),
     };
     setStatus('sending'); setMsg(null);
@@ -171,7 +175,7 @@ export default function Contact({ config }: { config: SiteConfig }) {
 
             <div className="cf-sec">
               <h3>Schedule a meeting</h3>
-              <p className="cf-sub cf-hint">{picked ? `${fmtS.format(picked)}, email needed` : <>Pick <span className="cf-pc">or type </span>a day.</>}</p>
+              <p className="cf-sub cf-hint">{picked ? `${fmtT.format(startOf(picked, time))}, email needed` : 'Pick a day and a start time.'}</p>
               {/* Always 6 week rows, so the square never changes size between months. */}
               <div className="cf-cal" role="group" aria-label="Choose a day">
                 <div className="cf-cal-top">
@@ -203,8 +207,11 @@ export default function Contact({ config }: { config: SiteConfig }) {
                     aria-current={dt.getTime() === today.getTime() ? 'date' : undefined} aria-pressed={picked?.getTime() === dt.getTime()} onClick={() => pick(dt)}>{dt.getDate()}</button>
                 ))}
               </div>
-              <input className="cf-date" suppressHydrationWarning type="text" inputMode="numeric" placeholder="dd/mm/yyyy" maxLength={10} autoComplete="off"
-                aria-label="Meeting date, dd/mm/yyyy" value={typed} aria-invalid={badDate || undefined} onChange={(e) => onType(e.target.value)} />
+              {/* One start time, any time (owner, 14 Dec; it took the place of the typed date). The email also gives it in contact.time_zone. */}
+              <div className="cf-time"><span>Start time</span>
+                <TimeWheel boxRef={timeBox} value={time || contact.start_time} minuteStep={contact.minute_step} disabled={!picked} invalid={invalid('time')}
+                  onChange={(t) => { setTime(t); setBad((b) => b.filter((f) => f !== 'time')); }} />
+              </div>
             </div>
 
             <div className="cf-sec">

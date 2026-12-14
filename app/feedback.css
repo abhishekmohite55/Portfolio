@@ -1,0 +1,68 @@
+/* Owner, 14 Dec. Two things that run across sections; loaded last, so it adds to each section's own styles. */
+
+/* 1. Hover and press: every button shows that the mouse is on it, and gives way when pressed. The landing's two buttons (.btn)
+   and the calendar days already did. Nothing here uses `scale` on an element that JS moves with `transform`: scale would move it too. */
+:is(.tcv,.tmore>button,.tmenu a,.rmc-arrow,.bk-btn,.sk-flipback,.tm-run button,.cf-social a,.cf-top,.cf-ways a){transition:background-color .2s,color .2s,box-shadow .2s,filter .2s,scale .12s ease-out}
+:is(.tcv,.tmore>button,.rmc-arrow,.bk-btn,.sk-flipback,.tm-run button,.cf-social a):active{scale:.92}
+:is(.tmenu a,.cf-top,.cf-ways a):active{scale:.97}
+.tmenu a:active{background:rgba(255,255,255,.12)}
+.cf-nav:active:not(:disabled){transform:scale(.9)}
+.ct-card:active{scale:.985;transition-duration:.12s}
+.proj a,.tm-row a,.tm-quit,.tb-row a{transition:color .2s,opacity .2s}
+:is(.proj a,.tm-row a,.tm-quit):active{opacity:.6}
+/* GitHub / Live on a project card: the link itself is moved by JS, so its layers react instead. */
+.rmc-btn>span{transition:background-color .2s,filter .2s,scale .12s ease-out}
+.rmc-btn:active>span{scale:.92}
+.rmc-dot-btn::before{transition:background-color .2s,scale .2s}
+
+/* PC (owner, 15 Dec): a neon lime ring on hover; a click fills the button with a slightly brighter lime, which fades out on release.
+   Logos keep their own colour on hover and turn black with the text on a click: white on lime could not be seen. */
+@media (hover:hover) and (pointer:fine){
+  :root{--lime-fill:color-mix(in srgb,var(--accent) 78%,#fff)}
+  :is(.btn.primary,.tcv,.rmc-arrow,.bk-btn,.sk-flipback,.tm-run button,.cf-social a,.cf-btn[data-status=idle],.cf-nav,.cf-day){transition:background-color .35s,color .35s,box-shadow .2s,transform .12s ease-out,scale .12s ease-out}
+  :is(:is(.btn.primary,.tcv,.rmc-arrow,.bk-btn,.sk-flipback,.tm-run button,.cf-social a,.cf-btn[data-status=idle],.cf-nav,.cf-day),.rmc-btn):hover:not(:disabled,:focus-visible),.ct-card:hover .ct-verify{outline:2px solid var(--accent);outline-offset:0}
+  :is(.btn.primary,.tcv,.rmc-arrow,.bk-btn,.sk-flipback,.tm-run button,.cf-social a,.cf-btn[data-status=idle],.cf-nav,.cf-day):active:not(:disabled),.ct-card:active .ct-verify,.rmc-btn:active>:is(.rmc-glass,.rmc-solid){background-image:none;background-color:var(--lime-fill);color:#000;transition-duration:0s,0s,.2s,.12s,.12s}
+  .ct-verify{transition:background-color .35s,color .35s}
+  .rmc-btn>span{transition:background-color .35s,color .35s,scale .12s ease-out}
+  .rmc-btn:active>.rmc-bl{color:#000;transition-duration:0s,0s,.12s}
+  .cf-social a:hover svg{color:var(--ink)}
+  :is(.tcv,.bk-btn,.sk-flipback,.rmc-btn,.cf-social a):active :is(svg,.bl-txt),.ct-card:active .ct-verify svg{color:#000}
+  .tcv[data-busy]{color:var(--ink)} /* lime words on the fading lime fill could not be read */
+  /* No button shape: the words turn lime. "Book a call" gets its shape only while pressed. */
+  .btn.ghost{border-radius:999px;transition:transform .12s ease-out,color .35s,background-color .35s,box-shadow .35s}
+  .btn.ghost:hover{color:var(--accent)}
+  .btn.ghost:active{color:#000;background-color:var(--lime-fill);box-shadow:0 0 0 8px var(--lime-fill);transition-duration:.12s,0s,0s,0s}
+  .btn.ghost:not(:active) svg{color:#fff}
+  .tb-row a:hover span,.cf-ways a:hover,.cf-top:hover,.tm-row a:hover{color:var(--accent)}
+  :is(.cf-ways a,.cf-top,.tm-row a,.tm-quit):active{color:var(--lime-fill)}
+  .tm-quit:hover,.cf-top:hover{text-decoration:underline;text-underline-offset:4px}
+  .rmc-dot-btn:hover::before{background:var(--accent);scale:1.4}
+  .rmc-dot-btn:active::before{background:var(--lime-fill)}
+}
+
+/* 2. The cards flip: three hints, each with a switch in config.yaml (flip_hint:). */
+.flip-click{color:var(--muted)}
+.flip-tap{display:none}
+.rmc-turn-ico,.sk-turn-ico{position:absolute;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--ink);
+  background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);transition:background-color .2s,color .2s}
+.rmc-turn-ico{right:17px;z-index:2} /* its top comes from ProjectCard.tsx: in line with the name */
+.sk-turn-ico{top:20px;right:20px}
+:is(.rmc-turn-ico,.sk-turn-ico) svg{width:15px;height:15px}
+.rmc-ghost-b .rmc-t{margin-right:44px} /* a long name stops before the icon */
+.sk-front .sk-title{padding-right:36px}
+@media (hover:hover){:is(.rmc-turn-ico,.sk-face:hover .sk-turn-ico):hover,.sk-face:hover .sk-turn-ico{background:var(--accent);color:#000}}
+.peek:not(.flipped)>:is(.rmc-turn,.sk-turn){animation:flip-lean 1.3s .5s ease-in-out}
+@keyframes flip-lean{35%{transform:rotateY(-24deg)}70%{transform:rotateY(6deg)}}
+
+@media (max-width:820px){
+  .flip-click{display:none} /* the label sits beside the nav bar; no room */
+  .work-head .flip-tap{display:block;margin:8px 0 0;font-size:13px;line-height:1.3;color:var(--muted)}
+  .work-head:has(.flip-tap){margin-bottom:16px}
+  .sk-turn-ico{top:14px;right:14px}
+}
+@media (prefers-reduced-motion:reduce){.peek>*{animation:none !important}}
+
+/* 3. Phones: the page behind the cards is plain black (layout.ascii_phone), so blurring it only costs frames. Buttons over pictures keep theirs. */
+@media (max-width:820px){
+  .band,.rmc-card,.rmc-back,.sk-face,.ct-card,.tm,.cf-card,.cf-foot{-webkit-backdrop-filter:none;backdrop-filter:none}
+}

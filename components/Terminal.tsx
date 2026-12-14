@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { SiteConfig, Snap } from '@/lib/config';
+import { aboveKeyboard } from '@/lib/viewport';
 import Headline from './Headline';
 
 const vimCmd = (s: Snap) => `vim +${s.start} ${s.file}`;
@@ -91,7 +92,9 @@ export default function Terminal({ config }: { config: SiteConfig }) {
     live.append(PS(), input);
     body.replaceChildren(live);
 
-    const down = () => { body.scrollTop = body.scrollHeight; };
+    // Phones: while the visitor types, the prompt stays just above the keyboard.
+    const lift = () => { if (document.activeElement === input) aboveKeyboard(input); };
+    const down = () => { body.scrollTop = body.scrollHeight; lift(); };
     const putNow = (node: Node) => body.insertBefore(node, live);
     // Typewriter: each output waits hidden in a queue, then its text types in, one after another.
     // About 40 frames for a long block (neofetch), 5 characters a frame for short lines. Instant with reduced motion.
@@ -270,6 +273,8 @@ export default function Terminal({ config }: { config: SiteConfig }) {
       if (!(e.target as Element).closest('a') && !getSelection()?.toString()) input.focus({ preventScroll: true });
     };
     body.addEventListener('click', onClick);
+    visualViewport?.addEventListener('resize', down); // the keyboard opened
+    input.addEventListener('focus', lift); // it was open already
 
     // Start: a login line, then neofetch types itself the first time the terminal is on screen.
     line(el('span', 'tm-d', t.login));
@@ -287,6 +292,7 @@ export default function Terminal({ config }: { config: SiteConfig }) {
       view.removeEventListener('keydown', onVimKey);
       view.hidden = true; view.replaceChildren(); body.style.visibility = '';
       body.removeEventListener('click', onClick);
+      visualViewport?.removeEventListener('resize', down);
       body.replaceChildren();
     };
   }, [t, work, snaps, home]);

@@ -28,11 +28,11 @@
   padding:12px var(--gutter) 40px;scroll-padding-inline:var(--gutter);scrollbar-width:none}
 .work-row::-webkit-scrollbar{display:none}
 .work-row > .rmc-flip{scroll-snap-align:start;transition:translate .7s cubic-bezier(.23,1,.32,1),filter .6s ease,opacity .6s ease,scale .7s cubic-bezier(.23,1,.32,1)}
-/* Hover spread and blur (after 21st.dev's card gallery: others go to 97% size, 60% opacity, 2px blur).
+/* Hover spread and blur (after 21st.dev's card gallery: others go to 97% size, 60% brightness, 2px blur).
    Cards before the hovered one move left, cards after it move right, so a gap opens around it. Mouse only. */
 @media (hover:hover){
   .work-row:has(.rmc-flip:hover) .rmc-flip{transition-delay:var(--hover-delay)} /* react after a short hover; leaving is immediate */
-  .work-row:has(.rmc-flip:hover) .rmc-flip:not(:hover){filter:blur(2px);opacity:.6;scale:.97}
+  .work-row:has(.rmc-flip:hover) .rmc-flip:not(:hover){filter:blur(2px) brightness(.6);scale:.97} /* darker, not see-through: the ASCII field showed in them (owner, 15 Dec) */
   .work-row .rmc-flip:hover ~ .rmc-flip{translate:var(--spread) 0}
   .work-row .rmc-flip:has(~ .rmc-flip:hover){translate:calc(var(--spread) * -1) 0}
 }
@@ -63,7 +63,7 @@
 }
 
 /* ---- ReadingMorphCard (original CSS; font, focus colour, link reset, status dot and glass changed) ---- */
-.rmc-card{position:relative;width:100%;height:100%;flex:none;max-width:100%;overflow:hidden;border-radius:22px;contain:layout paint;isolation:isolate;background:var(--glass-fill);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);font-family:var(--font-text);-webkit-tap-highlight-color:transparent;outline:none;box-shadow:var(--glass-shadow);cursor:pointer}
+.rmc-card{position:relative;width:100%;height:100%;flex:none;max-width:100%;overflow:hidden;border-radius:22px;contain:layout paint;isolation:isolate;background:var(--glass-fill),#0a0a0c;font-family:var(--font-text);-webkit-tap-highlight-color:transparent;outline:none;box-shadow:var(--glass-shadow);cursor:pointer}
 .rmc-card *,.rmc-card *::before,.rmc-card *::after{box-sizing:border-box}
 .rmc-card img{max-width:none}
 .rmc-card:focus-visible{box-shadow:var(--glass-shadow),0 0 0 2px var(--focus)}
@@ -107,8 +107,12 @@
 .rmc-inkl .rmc-a{color:rgba(246,244,240,.68)}.rmc-inkd .rmc-a{color:rgba(244,243,238,.8)}
 .rmc-inkl .rmc-sl{color:rgba(246,244,240,.62)}.rmc-inkd .rmc-sl{color:rgba(196,196,200,.85)}
 .rmc-div{background:rgba(255,255,255,.28)}
-.rmc-frame{position:absolute;left:0;top:0;overflow:hidden;background:transparent;z-index:0}
-.rmc-slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%;display:block;opacity:var(--g-photo);user-select:none;-webkit-user-drag:none}
+.rmc-frame{position:absolute;left:0;top:0;background:transparent;z-index:0}
+.rmc-slide{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%;transform-origin:0 0;display:block;opacity:var(--g-photo);user-select:none;-webkit-user-drag:none}
+/* While a card morphs (ProjectCard.tsx sets data-moving): the screenshot gets its own layer, and the blurs, which would be
+   worked out again on every frame, are off. */
+.rmc-card[data-moving] .rmc-slide{will-change:transform}
+.rmc-card[data-moving] :is(.rmc-glass,.rmc-arrow){-webkit-backdrop-filter:none;backdrop-filter:none}
 /* Black gradient behind the closed-face text: solid to the text height, then a short fade. */
 .rmc-scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,var(--g-dark)) 0,rgba(0,0,0,var(--g-dark)) var(--g-top),rgba(0,0,0,calc(var(--g-dark) * .45)) calc(var(--g-top) + var(--g-fade) * .45),rgba(0,0,0,0) calc(var(--g-top) + var(--g-fade)),rgba(0,0,0,0) calc(100% - var(--g-bot) - var(--g-fade)),rgba(0,0,0,calc(var(--g-dark) * .45)) calc(100% - var(--g-bot) - var(--g-fade) * .45),rgba(0,0,0,var(--g-dark)) calc(100% - var(--g-bot)),rgba(0,0,0,var(--g-dark)) 100%)}
 .rmc-ctl{position:absolute;inset:0;pointer-events:none}
@@ -119,7 +123,7 @@
 .rmc-dot-btn{width:16px;height:16px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
 .rmc-dot-btn::before{content:'';width:6px;height:6px;border-radius:999px;background:rgba(255,255,255,.45);transition:background-color .3s}
 .rmc-dot-btn[aria-current=true]::before{background:#fff}
-.rmc-btn{position:absolute;left:0;top:0;border:0;padding:0;border-radius:999px;cursor:pointer;font:inherit;font-size:13px;line-height:1;white-space:nowrap;display:grid;place-items:center;overflow:hidden;background:none;z-index:3;text-decoration:none}
+.rmc-btn{position:absolute;left:0;top:0;border:0;padding:0;border-radius:999px;cursor:pointer;font:inherit;font-size:13px;line-height:1;white-space:nowrap;display:grid;place-items:center;background:none;z-index:3;text-decoration:none}
 .rmc-btn>.rmc-glass{position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.34),inset 0 1px 0 rgba(255,255,255,.3);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2)}
 .rmc-btn>.rmc-solid{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),inset 0 1px 0 rgba(255,255,255,.35)}
 .rmc-btn>.rmc-bl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}.rmc-btn>.rmc-bl-l{color:#fbfaf8}.rmc-btn>.rmc-bl-d{color:var(--ink)}
@@ -142,7 +146,7 @@
 .rmc-turn{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.75,.2,1)}
 .rmc-flip.flipped .rmc-turn{transform:rotateY(180deg)}
 .rmc-card,.rmc-back{-webkit-backface-visibility:hidden;backface-visibility:hidden}
-.rmc-back{position:absolute;inset:0;transform:rotateY(180deg);border-radius:22px;background:var(--glass-fill);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;cursor:pointer;isolation:isolate;box-shadow:var(--glass-shadow)}
+.rmc-back{position:absolute;inset:0;transform:rotateY(180deg);border-radius:22px;background:var(--glass-fill),#0a0a0c;color:var(--ink);display:flex;flex-direction:column;overflow:hidden;cursor:pointer;isolation:isolate;box-shadow:var(--glass-shadow)}
 .bk-scroll{flex:1;min-height:0;overflow:auto;padding:20px 22px 10px;scrollbar-width:none}
 .bk-scroll::-webkit-scrollbar{display:none}
 .bk-t{display:block;font-size:26px;letter-spacing:-.02em;line-height:1.18}
@@ -159,11 +163,16 @@
 .bk-btn{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:999px;font-size:13px;text-decoration:none;color:var(--ink);
   background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),inset 0 1px 0 rgba(255,255,255,.35),0 10px 22px -8px rgba(0,0,0,.6)}
 .bk-btn.main{background:linear-gradient(135deg,rgba(255,255,255,.30),rgba(255,255,255,.12));box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 1px 0 rgba(255,255,255,.5),0 10px 22px -8px rgba(0,0,0,.6)}
+.bk-btn{position:relative}
+/* Live buttons show the site's address above them. */
+@media (hover:hover) and (pointer:fine){
+  :is(.rmc-btn,.bk-btn)[data-site]::after{content:attr(data-site);position:absolute;right:0;bottom:calc(100% + 8px);z-index:1;padding:7px 11px;border-radius:10px;
+    background:#1b1b1f;box-shadow:0 0 0 1px rgba(255,255,255,.2),0 8px 20px -6px rgba(0,0,0,.8);color:var(--ink);font:400 12px/1 var(--font-text);white-space:nowrap;
+    pointer-events:none;opacity:0;translate:0 4px;transition:opacity .2s,translate .2s}
+  :is(.rmc-btn,.bk-btn)[data-site]:is(:hover,:focus-visible)::after{opacity:1;translate:none}
+}
 .bk-btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-/* Hovered, focused or flipped card: a dark base under the glass, so only 10% of the ASCII field shows through
-   and the text stays readable (owner, 12 Dec). */
-.rmc-card,.rmc-back{transition:background-color .4s ease}
-.rmc-flip:hover .rmc-card,.rmc-card:focus-visible,.rmc-flip.flipped .rmc-back{background-color:rgba(10,10,12,.9)}
+/* Both faces have a solid dark base at all times, so the ASCII field never shows through (owner, 15 Dec; it was see-through until hovered). */
 @media (prefers-reduced-motion:reduce){.rmc-turn{transition:none}}
 /* Phones (owner, 13 Dec): the cards fill the room between the heading and the strip, so the opened face shows its button.
    The smallest height is the opened face itself: the screenshot (1905:905, card width) plus its text, tools and button. */

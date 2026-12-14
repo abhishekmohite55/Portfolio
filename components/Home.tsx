@@ -17,7 +17,9 @@ import Contact from './Contact';
 import { at, hzTops, jump, jumpTo, LAG, nearest, remap, STEP, type Seg } from '@/lib/hscroll';
 import { countUp } from '@/lib/count';
 import { narrow, syncHeight, viewH } from '@/lib/viewport';
-import TabBar, { goTo, sectionAt, sectionTop } from './TabBar';
+import { forgetIntro, introPlayed, skipIntro } from '@/lib/intro';
+import Nav from './Nav';
+import { goTo, sectionAt, sectionTop } from './TabBar';
 
 // Flow: 1 `>whoami` types in a block on black · 2 the ASCII field fades in (and never moves
 // or restarts after that) · 3 the whoami block glides above the name, the name fades in ·
@@ -25,6 +27,7 @@ import TabBar, { goTo, sectionAt, sectionTop } from './TabBar';
 // types into the nav · 6 only the U drops in from the top: inside it the same ASCII field,
 // inverted (black on white), with the character · 7 the U, character and cards scroll away with the page.
 // Scroll is locked while the intro plays (owner, 12 Dec: an accidental scroll used to skip it); a nav link click still skips to the end.
+// Seen in the last site.intro_hours: the page opens on the landing at once; a hard refresh plays the intro again (lib/intro.ts).
 // 8 · from Projects on (desktop), the page pins and scroll moves each section sideways, right to left (lib/hscroll.ts).
 const TYPE_MS = 90;       // ms per typed character (plus up to 50ms jitter)
 const LOGO_MS = 45;       // ms per logo character
@@ -68,15 +71,6 @@ const Calendar = () => (
     <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" />
   </svg>
 );
-
-// ↳ drawn as SVG: the logo font has no glyph for it. One character wide, weight matched by eye.
-function ReturnArrow() {
-  return (
-    <svg className="arrow" viewBox="0 0 10 16" aria-hidden="true">
-      <path d="M2.5 1.5V11H9M6 7.8 9.2 11 6 14.2" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="square" />
-    </svg>
-  );
-}
 
 export default function Home({ config }: { config: SiteConfig }) {
   const r = {
@@ -136,7 +130,14 @@ export default function Home({ config }: { config: SiteConfig }) {
 
   // ASCII field: one clock for both canvases, started once and never restarted.
   // layout.ascii: false leaves both canvases blank (no characters, plain black and white).
-  useEffect(() => (config.layout.ascii === false ? undefined : runAscii([r.dark.current!, r.light.current!])), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Phones have their own switch, layout.ascii_phone (owner, 14 Dec: the page lagged there).
+  useEffect(() => (config.layout.ascii === false || (narrow() && !config.layout.ascii_phone) ? undefined : runAscii([r.dark.current!, r.light.current!])), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // iPhones zoom the page into any text field smaller than 16px (owner, 14 Dec). This stops that; pinching still works there.
+  // Only iPhones: Android does not zoom by itself, and there the same setting would switch pinching off.
+  useEffect(() => {
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('meta[name=viewport]')?.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1');
+  }, []);
 
   // The blinking cursor in the tab icon.
   useEffect(() => blinkFavicon(), []);
@@ -145,7 +146,7 @@ export default function Home({ config }: { config: SiteConfig }) {
   useEffect(() => {
     const max = config.layout.tilt ?? 0;
     if (!max || !matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;
-    return tilt([...document.querySelectorAll<HTMLElement>('.rmc-flip, .sk-flip, .ct-tilt')], max);
+    return tilt([...document.querySelectorAll<HTMLElement>('.rmc-flip, .sk-flip, .ct-tilt')], max, '.rmc-btn, .rmc-arrow, .rmc-dot-btn, .bk-btn, .sk-flipback, .ct-verify');
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -282,23 +283,26 @@ export default function Home({ config }: { config: SiteConfig }) {
     const drawCurtain = () => {
       const W = innerWidth, H = viewH(), m = shape(), lift = (1 - drop.d) * H;
       const top = r.ghost.current!.offsetTop; // read layout before any style write this frame
-      // Desktop: the whole page is pinned and the scroll drives the timeline (lib/hscroll.ts); phones: everything moves with scroll.
+      // Desktop: the whole page is pinned and the scroll drives the timeline (lib/hscroll.ts).
+      // Phones: the browser scrolls the page itself (globals.css), so nothing here moves with the scroll (owner, 14 Dec: the keyboard
+      // and the browser's own bars pushed the old fixed, script-moved page out of place).
+      const flow = narrow(), moved = flow ? 0 : sy;
       const p = Math.min(Math.max(sy / STEP, 0), hz.len), len = hz.len * STEP;
-      const dy = hz.len ? -lift + at(hz.u, p).x : -lift - sy, gone = m.y3 * H + dy <= 0; // gone: the U is above the screen
+      const dy = hz.len ? -lift + at(hz.u, p).x : -lift - moved, gone = m.y3 * H + dy <= 0; // gone: the U is above the screen
       r.inside.current!.style.clipPath = gone ? 'path("M0 0Z")' : `path("${holePath(W, H, m, dy)}")`;
       // lib/ascii.ts skips drawing the inverted field while it cannot be seen
       if (gone) r.light.current!.dataset.off = ''; else delete r.light.current!.dataset.off;
       // Hero cards, the U, the character and the page below all move by the same smoothed scroll, so nothing drifts apart.
-      for (const el of [r.hero.current, r.proj.current, r.cta.current, r.uhead.current]) if (el) el.style.translate = hz.len ? '' : `0 ${-sy}px`;
+      for (const el of [r.hero.current, r.proj.current, r.cta.current, r.uhead.current]) if (el) el.style.translate = hz.len || flow ? '' : `0 ${-sy}px`;
       // After the timeline ends (footer in), the page scrolls on normally.
       const ay = !hz.len ? top - sy : sy < len ? at(hz.after, p).x : -hz.pin - (sy - len);
-      r.after.current!.style.transform = `translate3d(0, ${ay}px, 0)`;
+      r.after.current!.style.transform = flow ? '' : `translate3d(0, ${ay}px, 0)`;
       if (hz.len) drawHz(p);
       r.character.current!.style.translate = `-50% ${dy}px`;
     };
     const goalFromScroll = () => scrollY; // raw scroll in px; sy follows it smoothly
     const onScroll = () => {
-      goal = goalFromScroll(); dirty = true; if (!curtainIn && scrollY > 0) skip();
+      goal = goalFromScroll(); if (!narrow()) dirty = true; if (!curtainIn && scrollY > 0) skip();
       here = ids[sectionAt(ids)];
       clearTimeout(settleT);
       if (jump.on) { jump.on = false; sy = goal; return; } // a nav jump lands at once, no timeline on the way
@@ -312,8 +316,8 @@ export default function Home({ config }: { config: SiteConfig }) {
       width = innerWidth;
       buildHz();
       const g = r.ghost.current!, h = r.after.current!.offsetHeight;
-      // Desktop: page height = the timeline plus what is left of .after below the stage.
-      g.style.height = `${hz.len ? Math.max(0, hz.len * STEP + h - hz.pin - g.offsetTop) : h}px`;
+      // Desktop: page height = the timeline plus what is left of .after below the stage. Phones: .after is in the page and has its own height.
+      g.style.height = `${hz.len ? Math.max(0, hz.len * STEP + h - hz.pin - g.offsetTop) : narrow() ? 0 : h}px`;
       drawCurtain();
       // A resize moves the sections, so go back to the same place in them. From goal, the last scroll position: the browser
       // may already have shifted scrollY. A phone's browser bar changes only the height: stay put.
@@ -352,9 +356,9 @@ export default function Home({ config }: { config: SiteConfig }) {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (curtainIn) {
         const lag = hz.len ? LAG : SCROLL_LAG; // softer while pinned
-        const next = reduce ? goal : sy + (goal - sy) * (1 - Math.exp(-dt / lag));
+        const next = reduce || narrow() ? goal : sy + (goal - sy) * (1 - Math.exp(-dt / lag));
         const settled = Math.abs(goal - next) < 0.3 ? goal : next;
-        if (settled !== sy) { sy = settled; dirty = true; }
+        if (settled !== sy) { sy = settled; if (!narrow()) dirty = true; }
         // Head stops following once it has scrolled half a screen up.
         const track = sy < innerHeight * 0.5;
         if (track !== tracked) { tracked = track; setTracking(track); } // React state only on change, not every frame
@@ -363,7 +367,9 @@ export default function Home({ config }: { config: SiteConfig }) {
       raf = requestAnimationFrame(loop);
     };
 
+    const seen = skipIntro();
     const unlock = () => {
+      if (!seen) introPlayed();
       document.documentElement.classList.remove('intro-lock'); curtainIn = true; goal = goalFromScroll(); dirty = true;
       // Opened with a link such as /#contact: go there once the intro is done (owner, 14 Dec), unless a nav click already moved the page.
       if (location.hash.length > 1 && !scrollY) { fit(); goTo(location.hash.slice(1)); }
@@ -401,7 +407,7 @@ export default function Home({ config }: { config: SiteConfig }) {
       scrollTo(0, 0);
       document.documentElement.classList.add('intro-lock'); // wheel, touch and keys can't scroll until unlock()
       layoutRef.current();
-      if (reduce) return endState();
+      if (reduce || seen) return endState();
       await guard(document.fonts.ready); // measure the whoami slot with the real font
       // 1 · whoami types in the middle of the screen: measure its slot above the name, start it centred.
       txt(who).textContent = config.site.prompt;
@@ -457,6 +463,7 @@ export default function Home({ config }: { config: SiteConfig }) {
     };
     document.addEventListener('click', toSection);
     document.addEventListener('keydown', onTab);
+    addEventListener('keydown', forgetIntro);
     const ro = new ResizeObserver(fit);
     ro.observe(r.after.current!);
     void document.fonts.ready.then(() => { if (alive) { layoutRef.current(); fit(); } }); // phones measure the hero text: again with the real font
@@ -465,12 +472,12 @@ export default function Home({ config }: { config: SiteConfig }) {
     raf = requestAnimationFrame(loop);
     play().catch((e) => { if (e !== STOP) throw e; });
     return () => {
-      alive = false; document.documentElement.classList.remove('intro-lock'); cancelAnimationFrame(raf); clearTimeout(settleT); ro.disconnect(); document.removeEventListener('click', toSection); document.removeEventListener('keydown', onTab);
+      alive = false; document.documentElement.classList.remove('intro-lock'); cancelAnimationFrame(raf); clearTimeout(settleT); ro.disconnect(); document.removeEventListener('click', toSection); document.removeEventListener('keydown', onTab); removeEventListener('keydown', forgetIntro);
       removeEventListener('scroll', onScroll); removeEventListener('resize', onResize);
     };
   }, [config.site.prompt]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { hero, character, nav, site } = config;
+  const { hero, character, site } = config;
   const buttons = (
     <div className="btns">
       {hero.buttons.map((b) => (
@@ -522,18 +529,7 @@ export default function Home({ config }: { config: SiteConfig }) {
         </div>
       </div>
 
-      <nav className="tabs" ref={r.links} aria-label="Main">
-        <a className="navlogo" ref={r.logo} href="#" aria-label={site.title}>
-          {site.logo.map((line, i) => (
-            <span className="ln" key={i} aria-hidden="true">
-              {[...line].map((c, j) => (
-                <span className="ch" key={j}>{c === '↳' ? <ReturnArrow /> : c}</span>
-              ))}
-            </span>
-          ))}
-        </a>
-        <TabBar items={nav} />
-      </nav>
+      <Nav config={config} navRef={r.links} logoRef={r.logo} />
 
       <div className="spacer" ref={r.spacer} aria-hidden="true" />
       {/* Holds the page's scroll height; .after itself is fixed and moved in drawCurtain. */}

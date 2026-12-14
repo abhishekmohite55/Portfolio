@@ -15,6 +15,10 @@ function noise(x: number, y: number, t: number): number {
   return v / 8 + 0.5;
 }
 
+// Phones: the field stands still until this time (ms, performance.now clock). A moving project card sets it, so the phone
+// has its frames for the card (owner, 14 Dec).
+export const rest = { until: 0 };
+
 // Starts drawing; returns a stop function.
 export function runAscii(canvases: HTMLCanvasElement[]): () => void {
   const layers = canvases.map((c) => ({ c, ctx: c.getContext('2d')!, ink: '' }));
@@ -59,11 +63,12 @@ export function runAscii(canvases: HTMLCanvasElement[]): () => void {
   let last = 0;
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
-    if (now - last < 32) return;
+    if (now - last < 32 || now < rest.until) return;
     last = now; t += 0.056; draw();
   };
   const onResize = () => { clearTimeout(timer); timer = setTimeout(() => { resize(); if (reduced) draw(); }, 150); };
-  const onMove = (e: PointerEvent) => { cursor.tx = e.clientX; cursor.ty = e.clientY; };
+  // Mouse only: on phones the field lit up under the thumb (owner, 14 Dec).
+  const onMove = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; cursor.tx = e.clientX; cursor.ty = e.clientY; };
   const onLeave = () => { cursor.tx = cursor.ty = -1e4; };
 
   resize();

@@ -1,6 +1,9 @@
 'use client';
 import * as React from 'react';
 import type { WorkProject } from '@/lib/config';
+import { rest } from '@/lib/ascii';
+import { narrow } from '@/lib/viewport';
+import { Turn } from './FlipHint';
 
 /*
  * Project card: the ReadingMorphCard from 21st.dev (docs/ideas/04-reading-morph-card.source.tsx,
@@ -52,13 +55,14 @@ type Live = {
   frame: HTMLDivElement | null; scrim: HTMLDivElement | null; ctl: HTMLDivElement | null;
   title: HTMLDivElement | null; author: HTMLDivElement | null; btn: HTMLAnchorElement | null; btnShadow: HTMLDivElement | null;
   glass: HTMLSpanElement | null; solid: HTMLSpanElement | null; labelL: HTMLSpanElement | null; labelD: HTMLSpanElement | null;
-  syn: HTMLParagraphElement | null; slides: (HTMLImageElement | null)[]; stats: (HTMLDivElement | null)[]; dividers: (HTMLDivElement | null)[];
+  syn: HTMLParagraphElement | null; turn: HTMLSpanElement | null; slides: (HTMLImageElement | null)[]; stats: (HTMLDivElement | null)[]; dividers: (HTMLDivElement | null)[];
 };
 
 const R_OUT = 22;
 const INSET = 7;
 const R_IN = R_OUT - INSET;
 const OMEGA = 6;
+const SHOT = 1905 / 905; // every screenshot's shape
 
 // Cover for projects without screenshots yet: dark panel, faint grid, a quiet note.
 const PLACEHOLDER =
@@ -91,7 +95,10 @@ const ArrowR = () => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
 );
 
-export default function ProjectCard({ project: p, statusColor, statusLabel }: { project: WorkProject; statusColor: string; statusLabel: string }) {
+// The address a Live button shows on hover (owner, 15 Dec; cards.css). GitHub buttons show none.
+const siteOf = (href: string) => (href.includes('github.com') ? undefined : new URL(href).host);
+
+export default function ProjectCard({ project: p, statusColor, statusLabel, flipIcon }: { project: WorkProject; statusColor: string; statusLabel: string; flipIcon: boolean }) {
   // The 4th tool shows on the closed face only, like the original's restOnly stat.
   // Memoized: draw and measure depend on it, so a new list would measure the card again on every render.
   const stats = React.useMemo(() => p.tools.map((t, i) => ({ value: t.name, label: t.role, restOnly: i === 3 })), [p.tools]);
@@ -113,7 +120,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
   const ghostB = React.useRef<HTMLDivElement>(null);
   const live = React.useRef<Live>({
     frame: null, scrim: null, ctl: null, title: null, author: null, btn: null, btnShadow: null,
-    glass: null, solid: null, labelL: null, labelD: null, syn: null, slides: [], stats: [], dividers: [],
+    glass: null, solid: null, labelL: null, labelD: null, syn: null, turn: null, slides: [], stats: [], dividers: [],
   });
   const geo = React.useRef<Geo | null>(null);
   const anim = React.useRef({ m: 0, mv: 0, s: 0, sv: 0, raf: 0, last: 0, reduced: false });
@@ -154,23 +161,23 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
 
     const f = at(g.frame, mf);
     const fb = f.y + f.h;
-    if (L.frame) {
-      place(L.frame, f);
-      L.frame.style.width = `${f.w}px`;
-      L.frame.style.height = `${f.h}px`;
-      L.frame.style.borderRadius = `${lerp(R_OUT + 1, R_IN, mf)}px`;
-    }
+    // The frame element keeps the size of the closed card; a clip cuts it to f. Resizing it laid the card out again and
+    // repainted the screenshot on every frame (owner, 14 Dec: low FPS).
+    const f0 = g.frame[0], fx = f.x - f0.x, fy = f.y - f0.y;
+    if (L.frame) L.frame.style.clipPath = `inset(${fy}px ${f0.w - fx - f.w}px ${f0.h - fy - f.h}px ${fx}px round ${lerp(R_OUT + 1, R_IN, mf)}px)`;
     if (L.scrim) L.scrim.style.opacity = String(1 - seg(m, 0, 0.5));
     const ctl = seg(m, 0.9, 1);
     if (L.ctl) {
       L.ctl.style.opacity = String(ctl);
       L.ctl.style.pointerEvents = ctl > 0.6 ? 'auto' : 'none';
     }
+    // Cover f with the screenshot, 50% across and 55% down, by scaling it from its full size.
+    const iw = Math.max(f.w, f.h * SHOT), ix = fx + (f.w - iw) / 2, iy = fy + (f.h - iw / SHOT) * 0.55;
     L.slides.forEach((img, j) => {
       if (!img) return;
       const o = ringOffset(j, s, n);
       const near = Math.abs(o) < 0.999;
-      img.style.transform = `translate3d(${near ? o * f.w : 2 * f.w}px,0,0)`;
+      img.style.transform = `translate(${ix + (near ? o : 2) * f.w}px,${iy}px) scale(${iw / (f0.h * SHOT)})`;
       img.style.visibility = near ? 'visible' : 'hidden';
     });
 
@@ -224,6 +231,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
       L.syn.style.width = `${g.synopsis.w}px`;
       L.syn.style.opacity = String(syn);
     }
+    if (L.turn) L.turn.style.opacity = String(syn);
   }, [n, stats]);
 
   // ---- measure both ghost faces ----
@@ -261,6 +269,12 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
       dividers: Array.from(A.querySelectorAll('.rmc-gdiv')).map(r),
       synopsis: r(B.querySelector('.rmc-syn')),
     };
+    // Sizes that stay the same through the morph.
+    const [f0, f1] = geo.current.frame, { frame, ctl, turn, slides } = live.current;
+    if (frame) Object.assign(frame.style, { left: `${f0.x}px`, top: `${f0.y}px`, width: `${f0.w}px`, height: `${f0.h}px` });
+    if (ctl) Object.assign(ctl.style, { left: `${f1.x - f0.x}px`, top: `${f1.y - f0.y}px`, width: `${f1.w}px`, height: `${f1.h}px` });
+    for (const img of slides) if (img) Object.assign(img.style, { width: `${f0.h * SHOT}px`, height: `${f0.h}px` });
+    if (turn) turn.style.top = `${geo.current.title[1].y}px`;
     draw();
   }, [draw, stats]);
 
@@ -269,6 +283,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
     const st = anim.current;
     if (st.raf) return;
     st.last = 0;
+    if (cardRef.current) cardRef.current.dataset.moving = ''; // cards.css drops the blurs while this is set
     const step = (now: number) => {
       const dt = st.last ? Math.min((now - st.last) / 1000, 1 / 30) : 1 / 60;
       st.last = now;
@@ -282,6 +297,8 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
       const settled = Math.abs(st.m - tg.m) < 5e-4 && Math.abs(st.mv) < 5e-3 && Math.abs(st.s - tg.s) < 5e-4 && Math.abs(st.sv) < 5e-3;
       if (settled) { st.m = tg.m; st.mv = 0; st.s = tg.s; st.sv = 0; }
       draw();
+      if (Math.abs(st.m - tg.m) > 0.02 && narrow()) rest.until = now + 50;
+      if (settled) delete cardRef.current?.dataset.moving;
       st.raf = settled ? 0 : requestAnimationFrame(step);
     };
     st.raf = requestAnimationFrame(step);
@@ -480,6 +497,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
             <span className="rmc-inkd" aria-hidden="true"><span className="rmc-a" style={{ marginTop: 0 }}>{author}</span></span>
           </div>
           <p className="rmc-live rmc-syn" ref={(el) => { L.syn = el; }} style={{ margin: 0, opacity: 0, zIndex: 1 }}>{p.desc}</p>
+          {flipIcon && <span className="rmc-turn-ico" ref={(el) => { L.turn = el; }} style={{ opacity: 0 }} title="Flip the card" aria-hidden="true"><Turn /></span>}
           {stats.map((s, i) => (
             <div key={i} className="rmc-live rmc-ink" ref={(el) => { L.stats[i] = el; }} style={{ zIndex: 2 }}>
               <span className="rmc-inkl">{statBlock(s)}</span>
@@ -490,7 +508,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
             <div key={i} className="rmc-live rmc-div" ref={(el) => { L.dividers[i] = el; }} style={{ width: 1, zIndex: 2 }} aria-hidden="true" />
           ))}
           <div className="rmc-btnshadow" ref={(el) => { L.btnShadow = el; }} aria-hidden="true" />
-          <a className="rmc-btn" ref={(el) => { L.btn = el; }} href={main.href} target="_blank" rel="noopener noreferrer" aria-label={main.label} onPointerUp={stop}>
+          <a className="rmc-btn" ref={(el) => { L.btn = el; }} href={main.href} target="_blank" rel="noopener noreferrer" aria-label={main.label} data-site={siteOf(main.href)} onPointerUp={stop}>
             <span className="rmc-glass" ref={(el) => { L.glass = el; }} />
             <span className="rmc-solid" ref={(el) => { L.solid = el; }} />
             <span className="rmc-bl rmc-bl-l" ref={(el) => { L.labelL = el; }}>{short(main.href)}</span>
@@ -530,7 +548,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel }: { 
           <div className="bk-foot">
             {/* Short labels, bottom right (owner, 12 Dec); a click anywhere else on the back turns it back. */}
             {p.links.map((l, i) => (
-              <a key={l.href} className={`bk-btn${i ? '' : ' main'}`} href={l.href} target="_blank" rel="noopener noreferrer" aria-label={l.label}>
+              <a key={l.href} className={`bk-btn${i ? '' : ' main'}`} href={l.href} target="_blank" rel="noopener noreferrer" aria-label={l.label} data-site={siteOf(l.href)}>
                 {short(l.href)}
               </a>
             ))}
