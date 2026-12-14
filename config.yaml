@@ -3,6 +3,7 @@
 
 site:
   title: Abhishek Mohite
+  url: https://abhishekmohite.in # used in shared links (LinkedIn, WhatsApp)
   description: Software developer building AI products end to end, from model to cloud.
   prompt: ">whoami_" # typed first, in its own block, then moves above the name
   name: "{>ABHISHEK_MOHITE}" # the big name in the intro

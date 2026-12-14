@@ -8,10 +8,18 @@ import './certs.css';
 import './skills.css';
 import './contact.css';
 import './nav.css';
+import './error.css';
 
 export function generateMetadata(): Metadata {
   const { site } = loadConfig();
-  return { title: site.title, description: site.description };
+  const { title, description } = site;
+  // The share image and the icons come from app/opengraph-image.png, icon.svg and apple-icon.png.
+  // public/favicon.ico is for older browsers, which ask for it themselves; a link to it would hide the blinking icon.svg.
+  return {
+    metadataBase: new URL(site.url), title, description,
+    openGraph: { type: 'website', url: '/', siteName: title, title, description },
+    twitter: { card: 'summary_large_image' },
+  };
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -29,6 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     '--ui': layout.size,
     '--bw': layout.backdrop_width,
     '--ascii-light': layout.ascii_light,
+    '--ascii-dark': layout.ascii_dark,
     '--hover-delay': `${layout.hover_delay_ms}ms`,
     '--font-sans': `"${fonts.sans}", system-ui, sans-serif`,
     '--font-text': `"${fonts.text}", ui-monospace, monospace`,

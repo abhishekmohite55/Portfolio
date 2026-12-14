@@ -4,6 +4,7 @@ import { animate, stagger, utils } from 'animejs';
 import type { SiteConfig } from '@/lib/config';
 import { holePath, NARROW, wideShape, type Shape } from '@/lib/curtain';
 import { runAscii } from '@/lib/ascii';
+import { blinkFavicon } from '@/lib/favicon';
 import { tilt } from '@/lib/tilt';
 import Character from './Character';
 import Headline from './Headline';
@@ -136,6 +137,9 @@ export default function Home({ config }: { config: SiteConfig }) {
   // ASCII field: one clock for both canvases, started once and never restarted.
   // layout.ascii: false leaves both canvases blank (no characters, plain black and white).
   useEffect(() => (config.layout.ascii === false ? undefined : runAscii([r.dark.current!, r.light.current!])), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The blinking cursor in the tab icon.
+  useEffect(() => blinkFavicon(), []);
 
   // 3D hover tilt on the project, skills and certification cards (not the terminal or contact card).
   useEffect(() => {
