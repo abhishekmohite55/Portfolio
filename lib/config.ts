@@ -31,7 +31,7 @@ export type ContactLink = { kind: 'email' | 'linkedin' | 'phone'; value: string;
 export type BandItem = { value: string; label: string } | { skills: Record<string, string[]> };
 
 export type SiteConfig = {
-  site: { title: string; description: string; prompt: string; name: string; role: string; logo: string[] };
+  site: { title: string; url: string; description: string; prompt: string; name: string; role: string; logo: string[] };
   colors: { intro: string; stage: string; curtain: string; ink: string; muted: string; light: string; accent: string; accent_soft: string; aurora: [string, string, string] };
   fonts: { sans: string; text: string; serif: string; mono: string };
   aurora: { duration: number; intensity: number };
