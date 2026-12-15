@@ -134,6 +134,8 @@ export default function ProjectCard({ project: p, statusColor, statusLabel, flip
   const [focusOpen, setFocusOpen] = React.useState(false);
   const [tapped, setTapped] = React.useState(false);
   const [flipped, setFlipped] = React.useState(false);
+  // Android Chrome can't scroll a box on a 3D-turned face (15 Dec): once the turn ends there, the back is laid flat.
+  const [flat, setFlat] = React.useState(false);
   const [index, setIndex] = React.useState(0);
   const isOpen = hovered || focusOpen || tapped;
 
@@ -185,7 +187,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel, flip
     if (L.title) {
       place(L.title, t);
       L.title.style.width = `${t.w + 1}px`;
-      L.title.style.fontSize = `${lerp(25, 29, mt)}px`;
+      L.title.style.fontSize = `${lerp(22.5, 26.1, mt)}px`;
       ink(L.title, t, fb);
     }
     const a = at(g.author, mt);
@@ -345,6 +347,11 @@ export default function ProjectCard({ project: p, statusColor, statusLabel, flip
   }, [tapped]);
 
   const flip = (on: boolean) => {
+    // Android: back to 3D first, then turn. Calls turn(), not flip(): flip() from this render still sees flat = true and would loop.
+    if (!on && flat) { setFlat(false); requestAnimationFrame(() => requestAnimationFrame(() => turn(false))); return; }
+    turn(on);
+  };
+  const turn = (on: boolean) => {
     setFlipped(on);
     if (!on) setTapped(false);
     // Move focus to the face that is now showing (after React has updated inert).
@@ -378,8 +385,8 @@ export default function ProjectCard({ project: p, statusColor, statusLabel, flip
   );
 
   return (
-    <div className={`rmc-flip${flipped ? ' flipped' : ''}`}>
-      <div className="rmc-turn">
+    <div className={`rmc-flip${flipped ? ' flipped' : ''}${flat ? ' flat' : ''}`}>
+      <div className="rmc-turn" onTransitionEnd={(e) => { if (e.target === e.currentTarget && flipped && /Android/.test(navigator.userAgent)) setFlat(true); }}>
         <div
           ref={cardRef}
           className="rmc-card"
@@ -425,7 +432,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel, flip
           <div ref={ghostA} className="rmc-ghost rmc-ghost-a" aria-hidden="true">
             <div className="rmc-head">
               <div className="rmc-headtxt">
-                <span className="rmc-t" style={{ fontSize: 25 }}>{p.name}</span>
+                <span className="rmc-t" style={{ fontSize: 22.5 }}>{p.name}</span>
                 <span className="rmc-a">{author}</span>
               </div>
               <span className="rmc-gbtn">{short(main.href)}</span>
@@ -442,7 +449,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel, flip
           <div ref={ghostB} className="rmc-ghost rmc-ghost-b" aria-hidden="true">
             <div className="rmc-gframe" />
             <div className="rmc-body">
-              <span className="rmc-t" style={{ fontSize: 29 }}>{p.name}</span>
+              <span className="rmc-t" style={{ fontSize: 26.1 }}>{p.name}</span>
               <span className="rmc-a">{author}</span>
               <p className="rmc-syn">{p.desc}</p>
               <div className="rmc-foot">
