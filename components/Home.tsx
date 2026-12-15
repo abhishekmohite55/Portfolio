@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent as ClickEvent } from 'react';
 import { animate, stagger, utils } from 'animejs';
 import type { SiteConfig } from '@/lib/config';
 import { holePath, NARROW, wideShape, type Shape } from '@/lib/curtain';
@@ -18,6 +18,7 @@ import { at, hzTops, jump, jumpTo, LAG, nearest, remap, STEP, type Seg } from '@
 import { countUp } from '@/lib/count';
 import { narrow, syncHeight, viewH } from '@/lib/viewport';
 import { forgetIntro, introPlayed, skipIntro } from '@/lib/intro';
+import { cvFileName } from '@/lib/cv';
 import Nav from './Nav';
 import { goTo, sectionAt, sectionTop } from './TabBar';
 
@@ -64,11 +65,16 @@ const run = (target: Parameters<typeof animate>[0], params: Parameters<typeof an
   new Promise<void>((res) => { animate(target, { ...params, onComplete: () => res() }); });
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Small inline icons for the hero: the bolt in the role pill, the calendar on "Book a call".
+// Small inline icons for the hero: the bolt in the role pill, the calendar on "Book a call", the arrow on "Download CV".
 const Bolt = () => <svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor" /></svg>;
 const Calendar = () => (
   <svg className="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
     <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" />
+  </svg>
+);
+const Download = () => (
+  <svg className="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />
   </svg>
 );
 
@@ -462,6 +468,9 @@ export default function Home({ config }: { config: SiteConfig }) {
       if (goTo(a.getAttribute('href')!.slice(1) || 'top')) e.preventDefault();
     };
     document.addEventListener('click', toSection);
+    // Phones (owner, 15 Dec): a tap anywhere skips the intro to its end. curtainIn turns true when the intro is over.
+    const onTap = () => { if (!curtainIn && narrow()) skip(); };
+    addEventListener('pointerdown', onTap, { passive: true });
     document.addEventListener('keydown', onTab);
     addEventListener('keydown', forgetIntro);
     const ro = new ResizeObserver(fit);
@@ -472,7 +481,7 @@ export default function Home({ config }: { config: SiteConfig }) {
     raf = requestAnimationFrame(loop);
     play().catch((e) => { if (e !== STOP) throw e; });
     return () => {
-      alive = false; document.documentElement.classList.remove('intro-lock'); cancelAnimationFrame(raf); clearTimeout(settleT); ro.disconnect(); document.removeEventListener('click', toSection); document.removeEventListener('keydown', onTab); removeEventListener('keydown', forgetIntro);
+      alive = false; document.documentElement.classList.remove('intro-lock'); cancelAnimationFrame(raf); clearTimeout(settleT); ro.disconnect(); document.removeEventListener('click', toSection); document.removeEventListener('keydown', onTab); removeEventListener('keydown', forgetIntro); removeEventListener('pointerdown', onTap);
       removeEventListener('scroll', onScroll); removeEventListener('resize', onResize);
     };
   }, [config.site.prompt]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -481,7 +490,10 @@ export default function Home({ config }: { config: SiteConfig }) {
   const buttons = (
     <div className="btns">
       {hero.buttons.map((b) => (
-        <a key={b.label} className={`btn ${b.style}`} href={b.href} {...newTab(b.href)}>{b.style === 'ghost' && <Calendar />}{b.label}</a>
+        <a key={b.label} className={`btn ${b.style}`} href={b.href} {...newTab(b.href)}
+          {...(b.style === 'download' ? { download: `${config.cv.name}.pdf`, onClick: (e: ClickEvent<HTMLAnchorElement>) => { e.currentTarget.download = cvFileName(config.cv.name, new Date()); } } : {})}>
+          {b.style === 'ghost' && <Calendar />}{b.style === 'download' && <Download />}{b.label}
+        </a>
       ))}
     </div>
   );

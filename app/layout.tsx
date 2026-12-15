@@ -35,8 +35,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     '--light': colors.light,
     '--accent': colors.accent,
     '--accent-soft': colors.accent_soft,
-    '--scale': layout.scale,
-    '--ui': layout.size,
     '--bw': layout.backdrop_width,
     '--nav-h': `${layout.nav.height}px`,
     '--nav-left': `${layout.nav.left}px`,
@@ -54,7 +52,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // suppressHydrationWarning here and on the contact form fields: Chrome on iPhone adds __gcr* attributes for autofill (13 Dec).
     <html lang="en" style={vars} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: introScript(site.intro_hours) }} /></head>
+      <head>
+        <link rel="preload" href="/fonts/BeVietnamPro-normal-600.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/DejaVuSansMono-normal-400.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <script dangerouslySetInnerHTML={{ __html: introScript(site.intro_hours) }} />
+      </head>
       <body>{children}</body>
     </html>
   );

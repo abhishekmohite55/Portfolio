@@ -4,7 +4,7 @@ import yaml from 'js-yaml';
 
 export type Link = { label: string; href: string };
 export type NavItem = Link & { icon: string }; // icon: a key of ICONS in components/TabBar.tsx
-export type Button = Link & { style: 'primary' | 'ghost' };
+export type Button = Link & { style: 'primary' | 'ghost' | 'download' };
 export type Status = { label: string; color: string };
 export type Project = { name: string; note: string; status: string; href: string };
 export type ToolStrip = { label: string; place: 'landing' | 'projects' | 'skills' | 'code' | 'certs'; direction: 'left' | 'right'; speed: number; items: { name: string; logo: string }[] };
@@ -36,7 +36,7 @@ export type SiteConfig = {
   fonts: { sans: string; text: string; serif: string; mono: string };
   aurora: { duration: number; intensity: number };
   character: { folder: string; height: number; follow: number; wake_px: number };
-  layout: { scale: number; size: number; backdrop_width: number; ascii?: boolean; ascii_phone?: boolean; tilt?: number; ascii_dark: number; ascii_light: number; hover_delay_ms: number; nav: { height: number; left: number; cv_left: number; cv_right: number } };
+  layout: { backdrop_width: number; ascii?: boolean; ascii_phone?: boolean; tilt?: number; ascii_dark: number; ascii_light: number; hover_delay_ms: number; nav: { height: number; left: number; cv_left: number; cv_right: number } };
   hero: { badge: string; headline: string; text: string; buttons: Button[] };
   nav: NavItem[];
   cv: { file: string; name: string; label: string };

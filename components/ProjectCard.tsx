@@ -185,7 +185,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel, flip
     if (L.title) {
       place(L.title, t);
       L.title.style.width = `${t.w + 1}px`;
-      L.title.style.fontSize = `${lerp(25, 29, mt)}px`;
+      L.title.style.fontSize = `${lerp(22.5, 26.1, mt)}px`;
       ink(L.title, t, fb);
     }
     const a = at(g.author, mt);
@@ -425,7 +425,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel, flip
           <div ref={ghostA} className="rmc-ghost rmc-ghost-a" aria-hidden="true">
             <div className="rmc-head">
               <div className="rmc-headtxt">
-                <span className="rmc-t" style={{ fontSize: 25 }}>{p.name}</span>
+                <span className="rmc-t" style={{ fontSize: 22.5 }}>{p.name}</span>
                 <span className="rmc-a">{author}</span>
               </div>
               <span className="rmc-gbtn">{short(main.href)}</span>
@@ -442,7 +442,7 @@ export default function ProjectCard({ project: p, statusColor, statusLabel, flip
           <div ref={ghostB} className="rmc-ghost rmc-ghost-b" aria-hidden="true">
             <div className="rmc-gframe" />
             <div className="rmc-body">
-              <span className="rmc-t" style={{ fontSize: 29 }}>{p.name}</span>
+              <span className="rmc-t" style={{ fontSize: 26.1 }}>{p.name}</span>
               <span className="rmc-a">{author}</span>
               <p className="rmc-syn">{p.desc}</p>
               <div className="rmc-foot">

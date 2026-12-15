@@ -17,7 +17,7 @@ export default function Work({ config }: { config: SiteConfig }) {
   useEffect(() => {
     const el = sec.current!;
     const fit = () => {
-      el.style.setProperty('--card-fit', '340px');
+      el.style.setProperty('--card-fit', '306px'); // the CSS floor in cards.css
       const need = Math.max(0, ...[...el.querySelectorAll<HTMLElement>('.rmc-back')].map((b) =>
         b.querySelector<HTMLElement>('.bk-scroll')!.scrollHeight + b.querySelector<HTMLElement>('.bk-foot')!.offsetHeight));
       el.style.setProperty('--card-fit', `${Math.ceil(need)}px`);
