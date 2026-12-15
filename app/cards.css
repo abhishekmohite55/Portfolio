@@ -148,6 +148,8 @@
 .rmc-card,.rmc-back{-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .rmc-back{position:absolute;inset:0;transform:rotateY(180deg);border-radius:22px;background:var(--glass-fill),#0a0a0c;color:var(--ink);display:flex;flex-direction:column;overflow:hidden;cursor:pointer;isolation:isolate;box-shadow:var(--glass-shadow)}
 .bk-scroll{flex:1;min-height:0;overflow:auto;padding:20px 22px 10px;scrollbar-width:none}
+/* Android Chrome (15 Dec): a finger on the back went to the sideways card row, not here. Up and down belongs to this box. */
+.bk-scroll{touch-action:pan-y;overscroll-behavior:contain}
 .bk-scroll::-webkit-scrollbar{display:none}
 .bk-t{display:block;font-size:clamp(23.4px,1.625vw,28.1px);letter-spacing:-.02em;line-height:1.18}
 .bk-a{display:block;font-size:clamp(11.7px,0.812vw,14px);color:rgba(244,243,238,.8);margin-top:4px}
