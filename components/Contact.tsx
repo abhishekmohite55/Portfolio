@@ -174,7 +174,6 @@ export default function Contact({ config }: { config: SiteConfig }) {
 
             <div className="cf-sec">
               <h3>Schedule a meeting</h3>
-              <p className="cf-sub cf-hint">Pick a day and a start time.</p>
               {/* Always 6 week rows, so the square never changes size between months. */}
               <div className="cf-cal" role="group" aria-label="Choose a day">
                 <div className="cf-cal-top">

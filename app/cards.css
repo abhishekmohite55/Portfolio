@@ -145,6 +145,8 @@
 .rmc-flip{flex:none;width:var(--card-w);height:var(--card-h);max-width:calc(100vw - 2 * var(--gutter));perspective:1600px}
 .rmc-turn{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.75,.2,1)}
 .rmc-flip.flipped .rmc-turn{transform:rotateY(180deg)}
+/* Android only, once turned (ProjectCard.tsx adds .flat): the back as a flat, normal scroll box. Looks the same. */
+.rmc-flip.flat .rmc-turn{transform:none;transition:none;transform-style:flat}.rmc-flip.flat .rmc-card{visibility:hidden}.rmc-flip.flat .rmc-back{transform:none}
 .rmc-card,.rmc-back{-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .rmc-back{position:absolute;inset:0;transform:rotateY(180deg);border-radius:22px;background:var(--glass-fill),#0a0a0c;color:var(--ink);display:flex;flex-direction:column;overflow:hidden;cursor:pointer;isolation:isolate;box-shadow:var(--glass-shadow)}
 .bk-scroll{flex:1;min-height:0;overflow:auto;padding:20px 22px 10px;scrollbar-width:none}

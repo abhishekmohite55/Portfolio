@@ -134,6 +134,8 @@ export default function ProjectCard({ project: p, statusColor, statusLabel, flip
   const [focusOpen, setFocusOpen] = React.useState(false);
   const [tapped, setTapped] = React.useState(false);
   const [flipped, setFlipped] = React.useState(false);
+  // Android Chrome can't scroll a box on a 3D-turned face (15 Dec): once the turn ends there, the back is laid flat.
+  const [flat, setFlat] = React.useState(false);
   const [index, setIndex] = React.useState(0);
   const isOpen = hovered || focusOpen || tapped;
 
@@ -345,6 +347,11 @@ export default function ProjectCard({ project: p, statusColor, statusLabel, flip
   }, [tapped]);
 
   const flip = (on: boolean) => {
+    // Android: back to 3D first, then turn. Calls turn(), not flip(): flip() from this render still sees flat = true and would loop.
+    if (!on && flat) { setFlat(false); requestAnimationFrame(() => requestAnimationFrame(() => turn(false))); return; }
+    turn(on);
+  };
+  const turn = (on: boolean) => {
     setFlipped(on);
     if (!on) setTapped(false);
     // Move focus to the face that is now showing (after React has updated inert).
@@ -378,8 +385,8 @@ export default function ProjectCard({ project: p, statusColor, statusLabel, flip
   );
 
   return (
-    <div className={`rmc-flip${flipped ? ' flipped' : ''}`}>
-      <div className="rmc-turn">
+    <div className={`rmc-flip${flipped ? ' flipped' : ''}${flat ? ' flat' : ''}`}>
+      <div className="rmc-turn" onTransitionEnd={(e) => { if (e.target === e.currentTarget && flipped && /Android/.test(navigator.userAgent)) setFlat(true); }}>
         <div
           ref={cardRef}
           className="rmc-card"
