@@ -7,7 +7,8 @@ export const withoutCursor = (svg: string) => svg.replace(/<rect id="cursor"[^>]
 
 export function blinkFavicon(): () => void {
   const link = document.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/svg+xml"]');
-  if (!link || matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  // Touch-only devices (phones): no blink. They rarely show the icon, and each swap made phone Chrome fetch apple-icon.png again (15 Dec).
+  if (!link || matchMedia('(prefers-reduced-motion: reduce)').matches || !matchMedia('(any-pointer: fine)').matches) return () => {};
   const still = link.href;
   let timer: ReturnType<typeof setInterval> | undefined, stopped = false, on = true;
   void (async () => {

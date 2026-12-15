@@ -1,5 +1,6 @@
 'use client';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { sheetFits } from '@/lib/sheet';
 
 /*
  * Head-tracking character: the same renderer and motion as site/src/components/CharacterHero.tsx
@@ -118,9 +119,20 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
 
     (async () => {
       const PIXI = await import('pixi.js'); // loaded in the browser only
-      const res = await fetch(`${folder}/meta.json`);
-      if (!res.ok) throw new Error(`${folder}/meta.json: HTTP ${res.status}`);
-      const meta: Meta = await res.json();
+      const loadMeta = async (dir: string): Promise<Meta> => {
+        const res = await fetch(`${dir}/meta.json`);
+        if (!res.ok) throw new Error(`${dir}/meta.json: HTTP ${res.status}`);
+        return res.json();
+      };
+      // Sheets larger than the graphics chip allows draw nothing and throw no error (most Android phones, 15 Dec).
+      // Then the same frames in smaller sheets (public/character/small, made by repack_sheets.py); if those don't fit
+      // either, throw, so the catch below shows the still image.
+      const gl = document.createElement('canvas').getContext('webgl');
+      const maxTexture = gl ? (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) : 0;
+      gl?.getExtension('WEBGL_lose_context')?.loseContext(); // free the test context at once
+      let dir = folder, meta = await loadMeta(dir);
+      if (!sheetFits(meta, maxTexture)) { dir = `${folder}/small`; meta = await loadMeta(dir); }
+      if (!sheetFits(meta, maxTexture)) throw new Error(`sheets are larger than this device's ${maxTexture}px limit`);
       const app = new PIXI.Application();
       await app.init({ resizeTo: el, backgroundAlpha: 0, antialias: true, autoDensity: true, resolution: Math.min(devicePixelRatio || 1, 2) });
       if (disposed) { app.destroy(true); return; }
@@ -130,7 +142,7 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
       el.appendChild(app.canvas);
 
       // Sheet 0 holds the centre pose and the blink, all that touch screens show.
-      const tex = await Promise.all((touchOnly ? meta.sheets.slice(0, 1) : meta.sheets).map((s) => PIXI.Assets.load<InstanceType<typeof PIXI.Texture>>(`${folder}/${s}`)));
+      const tex = await Promise.all((touchOnly ? meta.sheets.slice(0, 1) : meta.sheets).map((s) => PIXI.Assets.load<InstanceType<typeof PIXI.Texture>>(`${dir}/${s}`)));
       if (disposed) return;
 
       // Frame i of a set of sheets (same grid for the look clip and the typing loop).
@@ -152,7 +164,7 @@ const Character = forwardRef<HTMLDivElement, Props>(function Character({ folder,
       // The typing loop loads after the look clip, so it never delays the first frame.
       let workFrames: InstanceType<typeof PIXI.Texture>[] = [];
       const idle = meta.idle;
-      if (idle) Promise.all(idle.sheets.map((s) => PIXI.Assets.load<InstanceType<typeof PIXI.Texture>>(`${folder}/${s}`)))
+      if (idle) Promise.all(idle.sheets.map((s) => PIXI.Assets.load<InstanceType<typeof PIXI.Texture>>(`${dir}/${s}`)))
         .then((t) => { if (!disposed) workFrames = range(0, idle.count - 1).map((i) => cut(t, i)); })
         .catch((err) => console.warn('[character] typing loop failed to load:', err));
       onReady?.(meta.w / meta.h);
