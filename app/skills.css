@@ -7,12 +7,12 @@
   --glass-shadow:0 0 0 1.5px rgba(255,255,255,.24),0 12px 40px -8px rgba(0,0,0,.6);--focus:var(--ink);
   margin:0 calc(-1 * var(--gutter))}
 .skl .eyebrow{margin:0 0 18px;font:400 clamp(10.8px,0.75vw,13px) var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)} /* neon lime (owner, 13 Dec) */
-.skl h2{margin:0;font-weight:600;font-size:clamp(30.6px,3.06vw,52.2px);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
+.skl h2{margin:0;font-weight:600;font-size:var(--h2-size);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
 .skl h2 em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em;text-transform:none;margin-left:.15em}
 .skl p{margin:0;max-width:none}
 
 .sk-row{display:flex;align-items:stretch;gap:var(--gap);overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;
-  padding:12px var(--gutter) 40px;scroll-padding-inline:var(--gutter);scrollbar-width:none}
+  padding:12px var(--gutter) clamp(24px,calc(40px - (800px - 100svh) * .15),40px);scroll-padding-inline:var(--gutter);scrollbar-width:none}
 .sk-row::-webkit-scrollbar{display:none}
 
 /* Flip: both faces share one grid cell, so a card is as tall as its longer face. */
@@ -20,7 +20,7 @@
   transition:translate .7s cubic-bezier(.23,1,.32,1),filter .6s ease,opacity .6s ease,scale .7s cubic-bezier(.23,1,.32,1)}
 .sk-turn{display:grid;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.75,.2,1)}
 .sk-flip.flipped .sk-turn{transform:rotateY(180deg)}
-.sk-face{grid-area:1/1;position:relative;display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:22px;color:var(--ink);
+.sk-face{grid-area:1/1;position:relative;display:flex;flex-direction:column;gap:min(14px,1.9svh);padding:min(26px,3.4svh);border-radius:22px;color:var(--ink);
   box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);isolation:isolate;outline:none;cursor:pointer;
   -webkit-backface-visibility:hidden;backface-visibility:hidden;-webkit-tap-highlight-color:transparent}
 /* Blur is lost inside a 3D flip on many phones (Android Chrome too), so both faces get a dark base that reads without it. */
