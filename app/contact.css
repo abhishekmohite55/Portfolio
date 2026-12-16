@@ -2,13 +2,13 @@
    Heading to footer fit one screen: the calendar is a square sized from the screen width (15 Dec; from the height it shrank at 125% scaling).
    Every class starts with cf- (the section is .contact) so nothing clashes. */
 .after:has(.cf){padding-bottom:0}
-.cf{--line:rgba(255,255,255,.14);--pad:clamp(14px,2.06vh,24px);--padx:clamp(19px,2.218vw,38px);--cal:clamp(240px,26.5vw,420px);
+.cf{--line:rgba(255,255,255,.14);--pad:clamp(14px,2.06vh,24px);--padx:clamp(19px,2.218vw,38px);--cal:clamp(240px,min(26.5vw,100svh - 510px),420px);
   min-height:100svh;display:flex;flex-direction:column;margin:0 calc(-1 * clamp(20px,6vw,96px))}
 /* Heading on the left gutter like every other section; only the card is centred. */
-.contact{flex:1;display:flex;flex-direction:column;justify-content:safe center;padding:clamp(88px,9.78vh,105.6px) clamp(20px,6vw,96px) clamp(14px,2.4vh,36px)} /* top clears the fixed nav logo */
+.contact{flex:1;display:flex;flex-direction:column;justify-content:safe center;padding:clamp(var(--sec-top),9.78vh,105.6px) clamp(20px,6vw,96px) clamp(14px,2.4vh,36px)} /* top clears the fixed nav logo */
 .cf-wrap{width:100%}
 .contact .eyebrow{margin:0 0 clamp(6px,1.2vh,14px);font:400 clamp(10.8px,0.75vw,13px) var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)} /* neon lime (owner, 13 Dec) */
-.contact h2{margin:0 0 clamp(14px,2.6vh,32px);font-weight:600;font-size:clamp(30.6px,3.06vw,52.2px);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
+.contact h2{margin:0 0 clamp(14px,2.6vh,32px);font-weight:600;font-size:var(--h2-size);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
 .contact h2 em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em;text-transform:none;margin-left:.15em}
 .contact p{margin:0;max-width:none}
 
@@ -41,6 +41,7 @@
 .cf-nav:disabled{opacity:.25;cursor:default}
 .cf-wd{font:400 clamp(7.9px,0.549vw,9.5px) var(--font-code);letter-spacing:.08em;color:var(--muted);padding:4px 0}
 .cf-day{width:44px;aspect-ratio:1;padding:0;font:500 clamp(11.1px,0.771vw,13.3px) var(--font-sans)}
+@media (min-width:821px){.cf-day{width:min(44px,calc((var(--cal) - 60px) / 6))}} /* a short screen's smaller calendar: the day still fits its row (ideas/36) */
 .cf-day:disabled{color:rgba(255,255,255,.22);cursor:default}
 .cf-day:active:not(:disabled){transform:scale(.94)}
 /* Today: a small grey dot under the number (owner, 13 Dec). */

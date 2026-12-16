@@ -3,11 +3,11 @@
    Every class starts with ct- so nothing clashes. */
 .certs{--glass-fill:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03));padding-bottom:12vh}
 .certs .eyebrow{margin:0 0 18px;font:400 clamp(10.8px,0.75vw,13px) var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)} /* neon lime (owner, 13 Dec) */
-.certs h2{margin:0 0 28px;font-weight:600;font-size:clamp(30.6px,3.06vw,52.2px);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
+.certs h2{margin:0 0 28px;font-weight:600;font-size:var(--h2-size);line-height:1.04;letter-spacing:-.025em;text-transform:uppercase}
 .certs h2 em{font-family:var(--font-serif);font-style:italic;font-weight:400;font-size:1.12em;letter-spacing:-.01em;text-transform:none;margin-left:.15em}
 
-.ct-grid{display:grid;grid-template-columns:minmax(0,602px);gap:22px}
-.ct-card{position:relative;display:grid;grid-template-columns:105px minmax(0,1fr);gap:19px;align-items:center;padding:21px;border-radius:22px;
+.ct-grid{display:grid;grid-template-columns:minmax(0,clamp(602px,42vw,800px));gap:22px} /* wider with the screen, up to 800px (owner, 17 Dec) */
+.ct-card{position:relative;display:grid;grid-template-columns:clamp(104.5px,7.257vw,125.4px) minmax(0,1fr);gap:19px;align-items:center;padding:21px;border-radius:22px;
   background:var(--glass-fill),rgba(10,10,12,.9);box-shadow:0 0 0 1.5px rgba(255,255,255,.24),0 12px 40px -8px rgba(0,0,0,.6);
   -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);color:var(--ink);text-decoration:none;isolation:isolate;
   transition:filter .6s ease,opacity .6s ease,scale .6s cubic-bezier(.23,1,.32,1)}

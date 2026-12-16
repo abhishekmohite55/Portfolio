@@ -21,6 +21,12 @@ export default function Work({ config }: { config: SiteConfig }) {
       const need = Math.max(0, ...[...el.querySelectorAll<HTMLElement>('.rmc-back')].map((b) =>
         b.querySelector<HTMLElement>('.bk-scroll')!.scrollHeight + b.querySelector<HTMLElement>('.bk-foot')!.offsetHeight));
       el.style.setProperty('--card-fit', `${Math.ceil(need)}px`);
+      // The real room for a card (owner, 16 Dec): the section's screen budget (its min-height) minus what sits above
+      // the cards and the paddings below them. cards.css caps the card at it, so the strip under it stays on screen.
+      const row = el.querySelector<HTMLElement>('.work-row')!, s = getComputedStyle(el), r = getComputedStyle(row);
+      const above = row.getBoundingClientRect().top - el.getBoundingClientRect().top;
+      const room = parseFloat(s.minHeight) - above - parseFloat(r.paddingTop) - parseFloat(r.paddingBottom) - parseFloat(s.paddingBottom);
+      if (room > 0) el.style.setProperty('--card-room', `${Math.floor(room)}px`);
     };
     fit();
     void document.fonts.ready.then(fit);
