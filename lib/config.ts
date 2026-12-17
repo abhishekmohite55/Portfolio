@@ -39,7 +39,7 @@ export type SiteConfig = {
   layout: { backdrop_width: number; ascii?: boolean; ascii_phone?: boolean; tilt?: number; ascii_dark: number; ascii_light: number; hover_delay_ms: number; nav: { height: number; left: number; cv_left: number; cv_right: number } };
   hero: { badge: string; headline: string; text: string; buttons: Button[] };
   nav: NavItem[];
-  cv: { file: string; name: string; label: string };
+  cv: { file: string; drive_id: string; name: string; label: string };
   flip_hint: { icon: boolean; line: boolean; lean: boolean; click: string; tap_projects: string; tap_skills: string };
   statuses: Record<string, Status>;
   projects: { heading: string; items: Project[] };
@@ -48,7 +48,7 @@ export type SiteConfig = {
   terminal: TerminalConfig;
   certs: { eyebrow: string; heading: string; items: Cert[] };
   skills: { eyebrow: string; heading: string; items: Skill[] };
-  contact: { eyebrow: string; heading: string; hcaptcha_sitekey: string; send_timeout_ms: number; time_zone: string; start_time: string; minute_step: number; max_length: { name: number; email: number; message: number }; links: ContactLink[] };
+  contact: { eyebrow: string; heading: string; turnstile_sitekey: string; meeting: { link: string; minutes: number; from: string; inbox: string }; limits: { per_hour: number; per_day: number; emails_per_day: number }; send_timeout_ms: number; time_zone: string; start_time: string; minute_step: number; max_length: { name: number; email: number; message: number }; links: ContactLink[] };
   footer: { items: string[]; status: string; copyright: string; socials: { kind: string; label: string; href: string }[] };
 };
 
@@ -56,12 +56,15 @@ const root = process.cwd();
 const logoExists = (logo: string) => existsSync(join(root, 'public/logos', `${logo}.svg`));
 
 // Read on every request in dev, so edits show on reload.
+// config.yaml as it is, with no checks: for the server routes (app/api/contact, app/resume.pdf), which run where public/ is not.
+export const readConfig = () => yaml.load(readFileSync(join(root, 'config.yaml'), 'utf8')) as SiteConfig;
+
 export function loadConfig(): SiteConfig {
-  const cfg = yaml.load(readFileSync(join(root, 'config.yaml'), 'utf8')) as SiteConfig;
+  const cfg = readConfig();
   for (const p of cfg.projects.items) {
     if (!cfg.statuses[p.status]) throw new Error(`config.yaml: project "${p.name}" has unknown status "${p.status}"`);
   }
-  if (!cfg.cv?.name || !existsSync(join(root, 'public', cfg.cv.file))) throw new Error('config.yaml: cv needs a name and a file that is in public/');
+  if (!cfg.cv?.name || !cfg.cv.drive_id) throw new Error('config.yaml: cv needs a name and a drive_id (the Google Drive file ID)');
   if (!(cfg.site.intro_hours >= 0)) throw new Error('config.yaml: site.intro_hours must be a number, 0 or more');
   if (!cfg.layout.nav) throw new Error('config.yaml: layout.nav is missing');
   if (!/^\d\d:\d\d$/.test(cfg.contact.start_time) || !(cfg.contact.minute_step > 0)) throw new Error('config.yaml: contact needs start_time ("HH:MM", in quotes) and minute_step');
@@ -102,7 +105,10 @@ export function loadConfig(): SiteConfig {
       if (!workNames.has(p.name)) throw new Error(`config.yaml: skill "${s.title}" names "${p.name}", which is not a project in work:`);
     }
   }
-  if (!cfg.contact?.hcaptcha_sitekey) throw new Error('config.yaml: contact.hcaptcha_sitekey is missing');
+  if (!cfg.contact?.turnstile_sitekey) throw new Error('config.yaml: contact.turnstile_sitekey is missing');
+  const { meeting, limits } = cfg.contact;
+  if (!meeting?.link || !meeting.from || !meeting.inbox || !(meeting.minutes > 0)) throw new Error('config.yaml: contact.meeting needs link, minutes, from and inbox');
+  if (!(limits?.per_hour > 0 && limits.per_day > 0 && limits.emails_per_day > 0)) throw new Error('config.yaml: contact.limits needs per_hour, per_day and emails_per_day, all above 0');
   if (!cfg.contact.time_zone) throw new Error('config.yaml: contact.time_zone is missing');
   const { send_timeout_ms, max_length } = cfg.contact;
   if (!(send_timeout_ms > 0 && max_length?.name > 0 && max_length.email > 0 && max_length.message > 0)) throw new Error('config.yaml: contact needs send_timeout_ms and max_length (name, email, message), all above 0');

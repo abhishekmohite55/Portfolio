@@ -87,9 +87,12 @@ nav: # the glass tab bar at the top; href: a section id ("#top" is the landing);
   - { label: Certs, icon: certs, href: "#certs" }
   - { label: Contact, icon: contact, href: "#contact" }
 
-# The CV download (end of the tab bar; under the three dots on phones). To update the CV, replace public/resume.pdf and push.
+# The CV download (end of the tab bar; under the three dots on phones). The PDF lives in Google Drive (owner, 17 Dec):
+# the site serves it at /resume.pdf (app/resume.pdf/route.ts). To update it: Drive, right-click the file, File information,
+# Manage versions, Upload new version. The ID stays the same, nothing to push; the site picks it up within 10 minutes.
 cv:
-  file: /resume.pdf # a file in public/
+  file: /resume.pdf # served by app/resume.pdf/route.ts from Google Drive
+  drive_id: 1DP0dL_rkJ6_45E8j8sW4zQ3qakxhLUvO # from the share link drive.google.com/file/d/<this>/view; the file is shared "Anyone with the link"
   name: Abhishek_Mohite_Resume # the visitor gets this name plus the day they clicked: Abhishek_Mohite_Resume_14-12-2026.pdf
   label: Download CV
 
@@ -758,7 +761,18 @@ certs:
 contact:
   eyebrow: "~ contact"
   heading: "Get in *touch.*"
-  hcaptcha_sitekey: 50b2fe65-b00b-4b9e-ad62-3ba471098be2 # public; the shared key Web3Forms gives for its free plan
+  turnstile_sitekey: 0x4AAAAAAG0vmqSXZ6YX2zVH # Cloudflare Turnstile, public (owner, 17 Dec); its secret is TURNSTILE_SECRET on Vercel and in .env.local
+  # A meeting request emails the visitor a confirmation with this link and a calendar invite, and him a copy (docs/ideas/37).
+  meeting:
+    link: https://meet.google.com/jck-pnup-pwr # one fixed link for every call (owner, 17 Dec)
+    minutes: 60 # the visitor picks the start; the call ends this much later
+    from: "Abhishek Mohite <welcome@abhishekmohite.in>" # a Resend-verified address on his domain
+    inbox: abhishekmohite55@gmail.com # gets every message and meeting; the visitor's replies go here
+  # Against bots spending the free Resend quota (100 emails a day). Counted in Upstash Redis on Vercel.
+  limits:
+    per_hour: 3 # sends from one visitor (IP) in an hour
+    per_day: 10 # sends from one visitor (IP) in a day
+    emails_per_day: 90 # the whole site; a meeting is 2 emails, a message 1
   send_timeout_ms: 15000 # give up and show the red "!" if sending takes longer
   time_zone: Asia/Kolkata # a meeting request shows the start time in the visitor's zone and in this one
   start_time: "10:00" # where the time picker starts (24 hours); today, if that has passed, the next full hour
