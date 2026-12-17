@@ -7,10 +7,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test lib/curtain.test.ts lib/hscroll.test.ts lib/count.test.ts lib/week.test.ts lib/form.test.ts lib/favicon.test.ts lib/cv.test.ts lib/intro.test.ts lib/sheet.test.ts"
+    "test": "node --test lib/curtain.test.ts lib/hscroll.test.ts lib/count.test.ts lib/week.test.ts lib/form.test.ts lib/favicon.test.ts lib/cv.test.ts lib/intro.test.ts lib/sheet.test.ts lib/mail.test.ts"
   },
   "dependencies": {
-    "@hcaptcha/react-hcaptcha": "^2.2.0",
     "animejs": "^4.2.0",
     "clsx": "^2.1.1",
     "framer-motion": "^15.0.2",

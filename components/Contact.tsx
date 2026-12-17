@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import HCaptcha from '@hcaptcha/react-hcaptcha';
 import type { SiteConfig } from '@/lib/config';
-import { firstTime, formError, inZone, startOf, type Field } from '@/lib/form';
+import { firstTime, formError, startOf, type Field } from '@/lib/form';
 import { weekOf } from '@/lib/week';
 import Headline from './Headline';
 import TimeWheel from './TimeWheel';
@@ -11,10 +10,11 @@ import { SendButton, type SendStatus } from './ui/xevrion-send-button';
 // the ways to reach him in a row on top; below, a square one-date calendar with a start time under it,
 // beside the form. Picking a date turns the form into a meeting request, and then email is required; picking it again clears it.
 // Heading to footer fit one screen. Content: config.yaml (contact:, footer:); styles: app/contact.css.
-// Sending: the browser posts each submission to Web3Forms, which emails it to the Gmail the access key was made with.
-// The key comes from NEXT_PUBLIC_WEB3FORMS_KEY (.env.local here, Vercel's settings live), never from the repo.
-// It is public by design: it can only send to that one inbox. A hidden "botcheck" box is the spam honeypot.
-// Invisible hCaptcha (owner, 13 Dec): no box in the form; it may open a puzzle on send. Web3Forms checks its token once hCaptcha is on in their dashboard.
+// Sending (owner, 17 Dec; docs/ideas/37): the browser posts to the site's own /api/contact, which checks the
+// Cloudflare Turnstile token, rate-limits, and emails through Resend: a message to his inbox; a meeting request to the
+// visitor (confirmation, meeting link, calendar invite) and to him. Web3Forms and hCaptcha are gone.
+// Turnstile (owner chose it over hCaptcha, 17 Dec): loads once the visitor enters the form, mostly invisible, never a puzzle;
+// it shows a box only when it wants one tick. A hidden "botcheck" box is still the spam honeypot.
 
 // Real logos (owner, 13 Dec): Gmail, LinkedIn, and a plain blue phone. Each path is [colour, shape].
 const ICON: Record<string, { box: string; paths: [string, string][] }> = {
@@ -44,12 +44,12 @@ const SOCIAL: Record<string, string> = {
 const WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 const fmtM = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' });
 const fmtD = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-const fmtS = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-const FORM_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
 const startOfToday = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
 // The first render uses a fixed day, the same on the server and in the browser; the visitor's own date replaces it right after.
 const FIRST_RENDER_DAY = new Date(2000, 0, 1);
-const CAPTCHA_LOAD_MS = 10000; // give up if hCaptcha has not loaded by then (blocked or offline)
+const CAPTCHA_LOAD_MS = 10000; // give up if Turnstile has no token by then (blocked or offline)
+type Turnstile = { render: (el: HTMLElement, o: Record<string, unknown>) => string; reset: (id: string) => void; remove: (id: string) => void };
+declare global { interface Window { turnstile?: Turnstile } }
 
 export default function Contact({ config }: { config: SiteConfig }) {
   const { contact, footer } = config;
@@ -63,18 +63,45 @@ export default function Contact({ config }: { config: SiteConfig }) {
   const [bad, setBad] = useState<Field[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [status, setStatus] = useState<SendStatus>('idle');
-  const [captchaOn, setCaptchaOn] = useState(false); // loads hCaptcha only once the visitor enters the form
-  const captcha = useRef<HCaptcha>(null), captchaReady = useRef(false);
+  const [captchaOn, setCaptchaOn] = useState(false); // loads Turnstile only once the visitor enters the form
+  const captchaBox = useRef<HTMLDivElement>(null), captchaId = useRef<string>(undefined), token = useRef('');
 
   useEffect(() => {
     const t = startOfToday();
     setMounted(true); setWeek(t); setView(new Date(t.getFullYear(), t.getMonth(), 1));
   }, []);
 
-  // Runs the invisible check (a puzzle only if hCaptcha wants one) and gives back its token.
+  // Turnstile runs its check as soon as it loads and keeps a fresh token ready; the script is added once per page.
+  useEffect(() => {
+    if (!captchaOn) return;
+    const render = () => {
+      if (captchaId.current || !captchaBox.current || !window.turnstile) return;
+      captchaId.current = window.turnstile.render(captchaBox.current, {
+        sitekey: contact.turnstile_sitekey, theme: 'dark', appearance: 'interaction-only',
+        callback: (t: string) => { token.current = t; }, 'expired-callback': () => { token.current = ''; },
+      });
+    };
+    let s = document.getElementById('cf-turnstile') as HTMLScriptElement | null;
+    if (window.turnstile) render();
+    else {
+      if (!s) {
+        s = Object.assign(document.createElement('script'), { id: 'cf-turnstile', async: true, src: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit' });
+        document.head.appendChild(s);
+      }
+      s.addEventListener('load', render);
+    }
+    return () => {
+      s?.removeEventListener('load', render);
+      if (captchaId.current) window.turnstile?.remove(captchaId.current);
+      captchaId.current = undefined; token.current = '';
+    };
+  }, [captchaOn, contact.turnstile_sitekey]);
+
+  // The token Turnstile is holding, waiting up to CAPTCHA_LOAD_MS for one (it may be showing its box).
   const captchaToken = () => new Promise<string>((resolve, reject) => {
-    setTimeout(() => { if (!captchaReady.current) reject(new Error('hCaptcha did not load')); }, CAPTCHA_LOAD_MS);
-    captcha.current!.execute({ async: true }).then((r) => resolve(r.response), reject);
+    const until = Date.now() + CAPTCHA_LOAD_MS;
+    const look = () => token.current ? resolve(token.current) : Date.now() > until ? reject(new Error('no Turnstile token')) : setTimeout(look, 200);
+    look();
   });
 
   // The picked day again clears it (owner, 14 Dec), and its time with it.
@@ -111,37 +138,27 @@ export default function Contact({ config }: { config: SiteConfig }) {
       setTimeout(() => setStatus('idle'), 2400);
     };
     if (f.get('botcheck')) return done(); // a bot ticked the hidden box: look sent, send nothing
-    if (!FORM_KEY) { setMsg({ ok: false, text: 'The form isn’t connected yet. Please email me directly.' }); return; }
-    // The subject says which kind it is, so Gmail can sort them. "email" also becomes the reply-to address.
-    const who = name.trim(), message = String(f.get('message') ?? '').trim();
-    const yourTime = start && inZone(start, contact.time_zone);
-    const body: Record<string, string> = {
-      access_key: FORM_KEY,
-      subject: picked ? `[Portfolio] Meeting request: ${yourTime ?? fmtS.format(picked)} from ${who}` : `[Portfolio] Message from ${who}`,
-      from_name: 'Portfolio contact form',
-      type: picked ? 'Meeting request' : 'Message',
-      name: who,
-      ...(email.trim() && { email: email.trim() }),
-      ...(phone.trim() && { phone: phone.trim() }),
-      ...(picked && { meeting_date: fmtD.format(picked) }),
-      ...(start && yourTime && { start_your_time: yourTime, start_visitor_time: `${inZone(start)} (${Intl.DateTimeFormat().resolvedOptions().timeZone})` }),
-      ...(message && { message }),
+    // The server checks everything again; the start goes as a moment, with the visitor's zone for their email.
+    const body = {
+      name, email, phone, message: String(f.get('message') ?? ''),
+      ...(start && { start: start.toISOString(), zone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
     };
     setStatus('sending'); setMsg(null);
+    let said = ''; // the server's own words (too many requests, a field), when it gives some
     try {
-      body['h-captcha-response'] = await captchaToken();
-      const res = await fetch('https://api.web3forms.com/submit', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body),
+      const res = await fetch('/api/contact', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, token: await captchaToken() }),
         signal: AbortSignal.timeout(contact.send_timeout_ms),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) throw new Error(data.message || `HTTP ${res.status}`);
+      if (!res.ok || !data.ok) { said = data.error ?? ''; throw new Error(`HTTP ${res.status}`); }
       done();
     } catch {
       setStatus('idle');
-      setMsg({ ok: false, text: 'Couldn’t send just now. Please try again, or email me directly.' });
+      setMsg({ ok: false, text: said || 'Couldn’t send just now. Please try again, or email me directly.' });
     } finally {
-      captcha.current?.resetCaptcha(); // a token works once
+      token.current = ''; // a token works once
+      if (captchaId.current) window.turnstile?.reset(captchaId.current);
     }
   };
 
@@ -226,7 +243,7 @@ export default function Contact({ config }: { config: SiteConfig }) {
                   {/* Errors show as a small "!" (owner, 13 Dec); the red field outline says where. The words stay for screen readers and on hover. */}
                   <p className="cf-msg" role="status">{msg && <span className="cf-bang" title={msg.text}><span aria-hidden="true">!</span><span className="sr-only">{msg.text}</span></span>}</p>
                 </div>
-                {captchaOn && <HCaptcha ref={captcha} sitekey={contact.hcaptcha_sitekey} size="invisible" theme="dark" reCaptchaCompat={false} onLoad={() => { captchaReady.current = true; }} />}
+                <div ref={captchaBox} className="cf-captcha" />
               </form>
             </div>
           </div>

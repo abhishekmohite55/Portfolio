@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // The server routes read config.yaml at run time; make sure Vercel ships it with them.
+  outputFileTracingIncludes: { '/api/contact': ['./config.yaml'], '/resume.pdf': ['./config.yaml'] },
   headers: async () => [{
     source: '/(.*)',
     headers: [
