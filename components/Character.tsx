@@ -3,9 +3,9 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { sheetFits } from '@/lib/sheet';
 
 /*
- * Head-tracking character: the same renderer and motion as site/src/components/CharacterHero.tsx
+ * Head-tracking character
  * (PixiJS on the GPU, damped spring, cross-fade near the midpoint, idle blinks),
- * using the same sheets (site/public/assets/hero-sheet-0..2.webp, copied to public/character).
+ * using the sprite sheets in public/character (hero-sheet-0..2.webp).
  * The docking clip is left out. When the mouse is still, he types: the stale.mp4 loop (F:\Portfolio\assets),
  * cut out from its white background and lined up with these frames (meta.json idle; sheets stale-sheet-0..1.webp).
  *
