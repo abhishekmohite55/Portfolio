@@ -28,7 +28,7 @@ export function ics(m: Meeting, s: MailSettings, now = new Date()) {
     `DESCRIPTION:${icsText(`Join: ${s.link}\nQuestions? ${s.inbox}${phone ? ` · ${phone}` : ''}`)}`,
     `LOCATION:${icsText(s.link)}`, `URL:${s.link}`,
     `ORGANIZER;CN=Abhishek Mohite:mailto:${s.inbox}`,
-    `ATTENDEE;CN="${m.name.replace(/["\\]/g, '')}";RSVP=TRUE:mailto:${m.email}`,
+    `ATTENDEE;CN="${m.name.replace(/["\\\x00-\x1f\x7f]/g, '')}";RSVP=TRUE:mailto:${m.email}`,
     'STATUS:CONFIRMED',
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Call with Abhishek in 15 minutes', 'TRIGGER:-PT15M', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR',

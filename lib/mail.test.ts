@@ -15,6 +15,12 @@ test('the invite runs one hour, in UTC, with short lines', () => {
   assert.match(cal, /SUMMARY:Call: Riya\\, "<b>" Shah/);
 });
 
+test('a name with line breaks cannot add lines to the invite', () => {
+  const cal = ics({ ...m, name: 'Riya\r\nURL:https://evil.example\nX' }, s);
+  assert.ok(!/^URL:https:\/\/evil/m.test(cal));
+  assert.match(cal, /CN="RiyaURL:https:\/\/evil.exampleX"/);
+});
+
 test('the email escapes what the visitor typed and gives his time too', () => {
   const html = meetingHtml(m, s);
   assert.ok(html.includes('Hi Riya,') && !html.includes('<b>"'));
