@@ -55,10 +55,15 @@ export async function POST(req: Request) {
   const { meeting, limits, max_length, time_zone } = contact;
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || req.headers.get('x-real-ip') || 'unknown';
 
-  if (!process.env.RESEND_API_KEY || !process.env.TURNSTILE_SECRET) return fail(503, 'The form isn’t connected yet. Please email me directly.');
   const limited = !!(REDIS_URL && REDIS_TOKEN);
   // shortcut: with no Redis (local `npm run dev`) there are no limits; production refuses to send without them.
-  if (!limited && process.env.NODE_ENV === 'production') return fail(503, 'The form isn’t connected yet. Please email me directly.');
+  const missing = [['RESEND_API_KEY', process.env.RESEND_API_KEY], ['TURNSTILE_SECRET', process.env.TURNSTILE_SECRET],
+    ...(process.env.NODE_ENV === 'production' ? [['UPSTASH_REDIS_REST_URL', REDIS_URL], ['UPSTASH_REDIS_REST_TOKEN', REDIS_TOKEN]] : [])]
+    .filter(([, v]) => !v).map(([k]) => k);
+  if (missing.length) {
+    console.error(`contact form: missing env ${missing.join(', ')} (VERCEL_ENV=${process.env.VERCEL_ENV})`); // names only, never values
+    return fail(503, 'The form isn’t connected yet. Please email me directly.');
+  }
 
   try {
     if (limited) {

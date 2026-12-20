@@ -41,7 +41,7 @@ aurora:
   intensity: 0.45 # 0..1
 
 character:
-  # Sprite sheets (copied from site/public/assets) and their meta.json live in public/character.
+  # Sprite sheets and their meta.json live in public/character.
   folder: /character
   height: 0.56 # character height as a share of the screen height (was 0.62)
   follow: 22 # how fast the head turns to the mouse; lower = slower, more delay (was 42)
